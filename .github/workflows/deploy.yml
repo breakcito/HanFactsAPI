@@ -1,0 +1,139 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-HanFactsAPI-prod
+  cancel-in-progress: false
+
+env:
+  VPS_HOST: 169.58.21.241
+  VPS_USER: deploy
+  VPS_DEPLOY_PATH: /srv/hanfacts/incoming/api
+
+jobs:
+  ci:
+    name: ci
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - name: Composer setup
+        run: composer setup
+      - name: CI checks
+        run: composer ci:check
+
+  build:
+    name: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - name: Install dependencies
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress
+      - name: Resolve SHA
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Package
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          out="${RUNNER_TEMP}/hanfacts-release"; mkdir -p "$out"
+          archive="hanfacts-api-${SHA}.tar.gz"
+          tar -czf "${out}/${archive}" \
+            --exclude='./vendor' --exclude='./node_modules' --exclude='./.git' \
+            --exclude='./.env' --exclude='./storage' .
+          ( cd "$out" && sha256sum "$archive" > "${archive}.sha256" )
+      - name: Verify archive
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          out="${RUNNER_TEMP}/hanfacts-release"
+          archive="hanfacts-api-${SHA}.tar.gz"
+          listing="$(tar -tzf "${out}/${archive}")"
+          if printf '%s\n' "$listing" | grep -Eq '^\./(vendor|node_modules|\.git|\.env|storage)(/|$)'; then
+            echo "ERROR: el tarball contiene rutas prohibidas" >&2; exit 1
+          fi
+          printf '%s\n' "$listing" | grep -q '^\./artisan$' || { echo "ERROR: falta artisan" >&2; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hanfacts-api-${{ steps.commit.outputs.sha }}
+          path: ${{ runner.temp }}/hanfacts-release/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: deploy
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hanfacts-api-${{ needs.build.outputs.sha }}
+          path: ${{ runner.temp }}/release
+      - name: SSH
+        env:
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf 'Host vps\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_ed25519\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n' \
+            "$VPS_HOST" "$VPS_USER" > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+      - name: Upload
+        env:
+          SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          set -euo pipefail
+          d="${RUNNER_TEMP}/release"; a="hanfacts-api-${SHA}.tar.gz"
+          scp -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+            "${d}/${a}" "${d}/${a}.sha256" \
+            "${VPS_USER}@${VPS_HOST}:${VPS_DEPLOY_PATH}/"
+      - name: Deploy
+        env:
+          SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+            "${VPS_USER}@${VPS_HOST}" \
+            "sudo -n /usr/local/sbin/hanfacts-deploy-api ${SHA}"
+      - name: Health check
+        env:
+          HEALTH_URL: https://api-hanfacts.blacksilver.pe/api/health
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 10); do
+            curl -fsS --max-time 10 "$HEALTH_URL" > /dev/null && { echo "health OK"; exit 0; }
+            sleep 3
+          done
+          echo "health FAILED: $HEALTH_URL" >&2; exit 1
