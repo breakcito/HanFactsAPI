@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use Database\Factories\DespatchItemFactory;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,9 +16,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DespatchItem extends Model
 {
-    /** @use HasFactory<DespatchItemFactory> */
-    use HasFactory;
-
     public $timestamps = false;
 
     protected $fillable = [
