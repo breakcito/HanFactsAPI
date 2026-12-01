@@ -77,8 +77,8 @@ class SendWebhookJob implements ShouldQueue
         try {
             $response = Http::withHeaders([
                 'Content-Type' => 'application/json',
-                'X-Factos-Signature' => $signature,
-                'X-Factos-Event' => $this->event,
+                'X-Haniafacs-Signature' => $signature,
+                'X-Haniafacs-Event' => $this->event,
             ])->timeout(10)->withBody($bodyRaw ?: '', 'application/json')->post($company->webhook_url);
 
             $delivery->update([

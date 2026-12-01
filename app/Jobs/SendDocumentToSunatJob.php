@@ -30,7 +30,7 @@ class SendDocumentToSunatJob implements ShouldQueue
             return;
         }
 
-        $disk = config('factos.storage_disk', 'local');
+        $disk = config('haniafacs.storage_disk', 'local');
 
         $signedXml = $this->document->xml_content;
         if (!$signedXml) {
@@ -140,7 +140,7 @@ class SendDocumentToSunatJob implements ShouldQueue
         $this->document->sunat_description = $errorMessage;
 
         // Exponential backoff retry delays (1m, 5m, 15m, 1h, 4h)
-        $delays = config('factos.retry_delays', [60, 300, 900, 3600, 14400]);
+        $delays = config('haniafacs.retry_delays', [60, 300, 900, 3600, 14400]);
         $attemptIndex = min($this->document->retry_count - 1, count($delays) - 1);
         $secondsDelay = $delays[$attemptIndex];
 

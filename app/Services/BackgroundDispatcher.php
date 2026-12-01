@@ -57,7 +57,7 @@ class BackgroundDispatcher
             return;
         }
 
-        $command = $onlySend ? 'factos:send-document' : 'factos:process-document';
+        $command = $onlySend ? 'haniafacs:send-document' : 'haniafacs:process-document';
         if (!self::spawnArtisanCommand($command, $document->id)) {
             Log::warning("BackgroundDispatcher: fallback a dispatchAfterResponse para {$command} {$document->id}");
             if ($onlySend) {
@@ -80,7 +80,7 @@ class BackgroundDispatcher
             return;
         }
 
-        $command = $onlySend ? 'factos:send-despatch' : 'factos:process-despatch';
+        $command = $onlySend ? 'haniafacs:send-despatch' : 'haniafacs:process-despatch';
         if (!self::spawnArtisanCommand($command, $despatch->id)) {
             Log::warning("BackgroundDispatcher: fallback a dispatchAfterResponse para {$command} {$despatch->id}");
             if ($onlySend) {

@@ -18,7 +18,7 @@ test('registering a user automatically generates an API key and default test com
         'user_id' => $admin->id,
         'ruc' => '20000000001',
         'business_name' => 'EMPRESA DE PRUEBA SUNAT S.A.C.',
-        'trademark_name' => 'FACTOS BETA TEST',
+        'trademark_name' => 'HANIAFACS BETA TEST',
         'sol_user' => 'MODDATOS',
         'sol_pass' => 'moddatos',
         'certificate_path' => 'cert.pem',
@@ -51,7 +51,7 @@ test('registering a user automatically generates an API key and default test com
     $apiKey = ApiKey::where('user_id', $newUser->id)->first();
     expect($apiKey)->not->toBeNull()
         ->and($apiKey->is_active)->toBeTrue()
-        ->and($apiKey->key)->toStartWith('factos_live_');
+        ->and($apiKey->key)->toStartWith('haniafacs_live_');
 
     // Verify automatic test company
     $testCompany = Company::where('user_id', $newUser->id)->where('is_production', false)->first();

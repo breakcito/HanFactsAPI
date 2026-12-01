@@ -147,7 +147,7 @@ test('developer can access dashboard without 403 and receives scoped metrics', f
     ApiKey::create([
         'user_id' => $dev->id,
         'name' => 'Default Test Key',
-        'key' => 'factos_live_devkey123',
+        'key' => 'haniafacs_live_devkey123',
         'is_active' => true,
     ]);
 

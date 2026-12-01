@@ -375,7 +375,7 @@ class DespatchController extends Controller
             ]);
         }
 
-        $disk = config('factos.storage_disk', 'local');
+        $disk = config('haniafacs.storage_disk', 'local');
         if ($despatch->xml_path && Storage::disk($disk)->exists($despatch->xml_path)) {
             /** @var string $xml */
             $xml = Storage::disk($disk)->get($despatch->xml_path);
@@ -407,7 +407,7 @@ class DespatchController extends Controller
             ]);
         }
 
-        $disk = config('factos.storage_disk', 'local');
+        $disk = config('haniafacs.storage_disk', 'local');
         if ($despatch->cdr_path && Storage::disk($disk)->exists($despatch->cdr_path)) {
             /** @var string $cdrZip */
             $cdrZip = Storage::disk($disk)->get($despatch->cdr_path);

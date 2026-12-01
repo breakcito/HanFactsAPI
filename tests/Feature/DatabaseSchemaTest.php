@@ -32,9 +32,9 @@ test('models and relationships work correctly', function () {
 test('DatabaseSeeder seeds admin user and SUNAT beta test company correctly', function () {
     $this->seed(DatabaseSeeder::class);
 
-    $user = User::where('email', 'admin@factos.pe')->first();
+    $user = User::where('email', 'admin@haniafacs.pe')->first();
     expect($user)->not()->toBeNull();
-    expect($user->name)->toBe('Administrador Factos');
+    expect($user->name)->toBe('Administrador Haniafacs');
 
     $company = Company::where('ruc', '20000000001')->first();
     expect($company)->not()->toBeNull();

@@ -25,7 +25,7 @@ class JwtService
     public function generateTokenForUser(User $user): string
     {
         $payload = [
-            'iss' => config('app.name', 'Factos API'),
+            'iss' => config('app.name', 'Haniafacs API'),
             'sub' => $user->id,
             'email' => $user->email,
             'name' => $user->name,

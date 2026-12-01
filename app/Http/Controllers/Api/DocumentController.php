@@ -286,7 +286,7 @@ class DocumentController extends Controller
         }
 
         // 2. Fallback a storage físico
-        $disk = config('factos.storage_disk', 'local');
+        $disk = config('haniafacs.storage_disk', 'local');
         if ($document->xml_path && Storage::disk($disk)->exists($document->xml_path)) {
             /** @var string $xml */
             $xml = Storage::disk($disk)->get($document->xml_path);
@@ -320,7 +320,7 @@ class DocumentController extends Controller
         }
 
         // 2. Fallback a storage físico
-        $disk = config('factos.storage_disk', 'local');
+        $disk = config('haniafacs.storage_disk', 'local');
         if ($document->cdr_path && Storage::disk($disk)->exists($document->cdr_path)) {
             /** @var string $cdrZip */
             $cdrZip = Storage::disk($disk)->get($document->cdr_path);
@@ -363,7 +363,7 @@ class DocumentController extends Controller
             ]);
         }
 
-        $disk = config('factos.storage_disk', 'local');
+        $disk = config('haniafacs.storage_disk', 'local');
         if ($document->void_xml_path && Storage::disk($disk)->exists($document->void_xml_path)) {
             /** @var string $xml */
             $xml = Storage::disk($disk)->get($document->void_xml_path);
@@ -393,7 +393,7 @@ class DocumentController extends Controller
             ]);
         }
 
-        $disk = config('factos.storage_disk', 'local');
+        $disk = config('haniafacs.storage_disk', 'local');
         if ($document->void_cdr_path && Storage::disk($disk)->exists($document->void_cdr_path)) {
             /** @var string $cdrZip */
             $cdrZip = Storage::disk($disk)->get($document->void_cdr_path);

@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     /**
      * Run the migrations.
      */
@@ -21,7 +20,7 @@ return new class extends Migration
         // Ensure user ID 1 or admin is superadmin
         DB::table('users')
             ->where('id', 1)
-            ->orWhere('email', 'admin@factos.pe')
+            ->orWhere('email', 'admin@haniafacs.pe')
             ->update([
                 'role' => 'superadmin',
                 'is_active' => true,
@@ -47,14 +46,14 @@ return new class extends Migration
             ['key' => 'mail_username', 'value' => (string) (config('mail.mailers.smtp.username') ?? ''), 'group' => 'mail', 'description' => 'Usuario o correo SMTP'],
             ['key' => 'mail_password', 'value' => (string) (config('mail.mailers.smtp.password') ?? ''), 'group' => 'mail', 'description' => 'Contraseña de aplicación SMTP'],
             ['key' => 'mail_encryption', 'value' => (string) (config('mail.mailers.smtp.encryption') ?? 'tls'), 'group' => 'mail', 'description' => 'Cifrado (tls, ssl, none)'],
-            ['key' => 'mail_from_address', 'value' => (string) (config('mail.from.address') ?? 'facturacion@factos.pe'), 'group' => 'mail', 'description' => 'Dirección de correo remitente'],
-            ['key' => 'mail_from_name', 'value' => (string) (config('mail.from.name') ?? 'Factos Facturador'), 'group' => 'mail', 'description' => 'Nombre del remitente'],
+            ['key' => 'mail_from_address', 'value' => (string) (config('mail.from.address') ?? 'facturacion@haniafacs.pe'), 'group' => 'mail', 'description' => 'Dirección de correo remitente'],
+            ['key' => 'mail_from_name', 'value' => (string) (config('mail.from.name') ?? 'Haniafacs Facturador'), 'group' => 'mail', 'description' => 'Nombre del remitente'],
 
             // ApisPerú
-            ['key' => 'api_key_dni_ruc', 'value' => (string) (config('factos.apisperu.token_dni_ruc') ?: env('API_KEY_DNI_RUC', '')), 'group' => 'apisperu', 'description' => 'Token Bearer de ApisPerú para DNI y RUC'],
-            ['key' => 'api_key_tc', 'value' => (string) (config('factos.apisperu.token_exchange_rate') ?: env('API_KEY_TC', '')), 'group' => 'apisperu', 'description' => 'Token Bearer de ApisPerú para Tipo de Cambio'],
-            ['key' => 'dni_ruc_url', 'value' => (string) config('factos.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'), 'group' => 'apisperu', 'description' => 'URL base de consulta DNI/RUC'],
-            ['key' => 'exchange_rate_url', 'value' => (string) config('factos.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'), 'group' => 'apisperu', 'description' => 'URL base de Tipo de Cambio'],
+            ['key' => 'api_key_dni_ruc', 'value' => (string) (config('haniafacs.apisperu.token_dni_ruc') ?: env('API_KEY_DNI_RUC', '')), 'group' => 'apisperu', 'description' => 'Token Bearer de ApisPerú para DNI y RUC'],
+            ['key' => 'api_key_tc', 'value' => (string) (config('haniafacs.apisperu.token_exchange_rate') ?: env('API_KEY_TC', '')), 'group' => 'apisperu', 'description' => 'Token Bearer de ApisPerú para Tipo de Cambio'],
+            ['key' => 'dni_ruc_url', 'value' => (string) config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'), 'group' => 'apisperu', 'description' => 'URL base de consulta DNI/RUC'],
+            ['key' => 'exchange_rate_url', 'value' => (string) config('haniafacs.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'), 'group' => 'apisperu', 'description' => 'URL base de Tipo de Cambio'],
         ];
 
         foreach ($defaultSettings as $setting) {

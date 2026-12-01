@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "factos/api",
+    "name": "haniafacs/api",
     "type": "project",
-    "description": "Factos API - Laravel API for electronic invoicing (SUNAT) with Greenter.",
+    "description": "Haniafacs API - Laravel API for electronic invoicing (SUNAT) with Greenter.",
     "keywords": [
         "laravel",
         "api",

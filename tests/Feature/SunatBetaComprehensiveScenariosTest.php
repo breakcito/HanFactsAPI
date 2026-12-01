@@ -23,9 +23,9 @@ uses(RefreshDatabase::class);
 function getSeededSunatBetaCompany(): array
 {
     $user = User::firstOrCreate(
-        ['email' => 'admin@factos.pe'],
+        ['email' => 'admin@haniafacs.pe'],
         [
-            'name' => 'Administrador Factos',
+            'name' => 'Administrador Haniafacs',
             'password' => bcrypt('password'),
             'role' => 'superadmin',
             'is_active' => true,
@@ -38,7 +38,7 @@ function getSeededSunatBetaCompany(): array
             'id' => 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
             'user_id' => $user->id,
             'business_name' => 'EMPRESA DE PRUEBA SUNAT S.A.C.',
-            'trademark_name' => 'FACTOS BETA TEST',
+            'trademark_name' => 'HANIAFACS BETA TEST',
             'address' => 'AV. LOS TESTERS 123 - URB. INDUSTRIAL',
             'ubigeo' => '150101',
             'department' => 'LIMA',
@@ -51,8 +51,8 @@ function getSeededSunatBetaCompany(): array
             'client_secret' => 'test-Hty/M6QshYvPgItX2P0+Kw==',
             'certificate_path' => 'cert.pem',
             'certificate_pass' => '123456',
-            'webhook_url' => 'https://webhook.site/demo-factos-receipt',
-            'webhook_secret' => 'secret_webhook_factos_test_key_123',
+            'webhook_url' => 'https://webhook.site/demo-haniafacs-receipt',
+            'webhook_secret' => 'secret_webhook_haniafacs_test_key_123',
             'is_production' => false,
             'is_active' => true,
             'email_notifications_active' => true,
@@ -1042,7 +1042,7 @@ test('Caso 19: Aislamiento Multi-Tenant (Seguridad entre empresas)', function ()
     [$userA, $companyA] = getSeededSunatBetaCompany();
 
     // Crear un segundo usuario con otra empresa
-    $userB = User::factory()->create(['email' => 'otro@factos.pe']);
+    $userB = User::factory()->create(['email' => 'otro@haniafacs.pe']);
     $companyB = Company::factory()->create(['user_id' => $userB->id, 'ruc' => '20999999999']);
 
     // El usuario B intenta emitir comprobante con company_id de la empresa A -> 422 con rechazo de pertenencia

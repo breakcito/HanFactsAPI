@@ -910,7 +910,7 @@ class PdfGeneratorService
         }
 
         try {
-            $disk = config('factos.storage_disk', 'local');
+            $disk = config('haniafacs.storage_disk', 'local');
             if (Storage::disk($disk)->exists($trimmed)) {
                 $bytes = Storage::disk($disk)->get($trimmed);
                 $mime = Storage::disk($disk)->mimeType($trimmed) ?: 'image/png';

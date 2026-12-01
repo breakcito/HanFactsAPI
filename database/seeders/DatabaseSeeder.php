@@ -17,9 +17,9 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $user = User::firstOrCreate(
-            ['email' => 'admin@factos.pe'],
+            ['email' => 'admin@haniafacs.pe'],
             [
-                'name' => 'Administrador Factos',
+                'name' => 'Administrador Haniafacs',
                 'password' => bcrypt('password'),
             ]
         );
@@ -30,7 +30,7 @@ class DatabaseSeeder extends Seeder
                 'id' => 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
                 'user_id' => $user->id,
                 'business_name' => 'EMPRESA DE PRUEBA SUNAT S.A.C.',
-                'trademark_name' => 'FACTOS BETA TEST',
+                'trademark_name' => 'HANIAFACS BETA TEST',
                 'address' => 'AV. LOS TESTERS 123 - URB. INDUSTRIAL',
                 'ubigeo' => '150101',
                 'department' => 'LIMA',
@@ -43,8 +43,8 @@ class DatabaseSeeder extends Seeder
                 'client_secret' => 'test-Hty/M6QshYvPgItX2P0+Kw==',
                 'certificate_path' => 'cert.pem',
                 'certificate_pass' => '123456',
-                'webhook_url' => 'https://webhook.site/demo-factos-receipt',
-                'webhook_secret' => 'secret_webhook_factos_test_key_123',
+                'webhook_url' => 'https://webhook.site/demo-haniafacs-receipt',
+                'webhook_secret' => 'secret_webhook_haniafacs_test_key_123',
                 'is_production' => false,
                 'is_active' => true,
                 'email_notifications_active' => true,
@@ -52,7 +52,7 @@ class DatabaseSeeder extends Seeder
                 'send_to_client_email' => true,
                 'email_template_settings' => [
                     'color' => '#1E40AF',
-                    'footer_text' => 'Gracias por su preferencia - Comprobante electrónico emitido con Factos API',
+                    'footer_text' => 'Gracias por su preferencia - Comprobante electrónico emitido con Haniafacs API',
                 ],
                 'mail_host' => 'smtp.gmail.com',
                 'mail_port' => 587,

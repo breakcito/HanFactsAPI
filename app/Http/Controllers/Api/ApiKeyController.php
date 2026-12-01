@@ -48,7 +48,7 @@ class ApiKeyController extends Controller
             ? (int) $data['user_id']
             : $user->id;
 
-        $keyString = ApiKey::generateKey('factos_live_');
+        $keyString = ApiKey::generateKey('haniafacs_live_');
 
         $apiKey = ApiKey::create([
             'user_id' => $ownerId,
@@ -88,7 +88,7 @@ class ApiKeyController extends Controller
         $user = $request->user();
         abort_if(!$user->isSuperAdmin() && $apiKey->user_id !== $user->id, 403, 'No tiene autorización para regenerar esta API Key.');
 
-        $newKey = ApiKey::generateKey('factos_live_');
+        $newKey = ApiKey::generateKey('haniafacs_live_');
         $apiKey->update([
             'key' => $newKey,
             'last_used_at' => null,

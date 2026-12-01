@@ -7,8 +7,8 @@ uses(RefreshDatabase::class);
 
 test('public registration is disabled and returns 404', function () {
     $response = $this->postJson('/api/v1/auth/register', [
-        'name' => 'Factos Dev',
-        'email' => 'dev@factos.pe',
+        'name' => 'Haniafacs Dev',
+        'email' => 'dev@haniafacs.pe',
         'password' => 'secret12345!',
     ]);
 
@@ -17,12 +17,12 @@ test('public registration is disabled and returns 404', function () {
 
 test('user can login and obtain bearer token', function () {
     $user = User::factory()->create([
-        'email' => 'login@factos.pe',
+        'email' => 'login@haniafacs.pe',
         'password' => bcrypt('password123'),
     ]);
 
     $response = $this->postJson('/api/v1/auth/login', [
-        'email' => 'login@factos.pe',
+        'email' => 'login@haniafacs.pe',
         'password' => 'password123',
     ]);
 

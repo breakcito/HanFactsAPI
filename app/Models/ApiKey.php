@@ -44,7 +44,7 @@ class ApiKey extends Model
     /**
      * Generate a secure non-expiring API Key string.
      */
-    public static function generateKey(string $prefix = 'factos_live_'): string
+    public static function generateKey(string $prefix = 'haniafacs_live_'): string
     {
         return $prefix . Str::random(48);
     }

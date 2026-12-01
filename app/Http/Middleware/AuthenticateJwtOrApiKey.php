@@ -48,8 +48,8 @@ class AuthenticateJwtOrApiKey
             ], 401);
         }
 
-        // 1. Check if it's an API Key (starts with factos_ or exists in api_keys table)
-        if (str_starts_with($rawToken, 'factos_') || !str_contains($rawToken, '.')) {
+        // 1. Check if it's an API Key (starts with haniafacs_ or exists in api_keys table)
+        if (str_starts_with($rawToken, 'haniafacs_') || !str_contains($rawToken, '.')) {
             $apiKey = ApiKey::query()
                 ->where('key', $rawToken)
                 ->where('is_active', true)

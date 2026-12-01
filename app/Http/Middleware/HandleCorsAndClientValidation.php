@@ -63,7 +63,7 @@ class HandleCorsAndClientValidation
         // Check if an API Key is provided
         $apiKeyString = $request->header('X-API-KEY') ?: $request->header('x-api-key');
         $bearerToken = $request->bearerToken();
-        if (!$apiKeyString && $bearerToken && str_starts_with($bearerToken, 'factos_live_')) {
+        if (!$apiKeyString && $bearerToken && str_starts_with($bearerToken, 'haniafacs_live_')) {
             $apiKeyString = $bearerToken;
         }
 

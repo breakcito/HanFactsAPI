@@ -71,7 +71,7 @@ test('when ENABLED_CORS is true, unexpected origin with an INVALID API key is de
 
     $response = $this->withHeaders([
         'Origin' => 'https://external-pos-system.com',
-        'X-API-KEY' => 'factos_live_invalidkey999999',
+        'X-API-KEY' => 'haniafacs_live_invalidkey999999',
     ])->getJson('/api/health');
 
     $response->assertStatus(401)

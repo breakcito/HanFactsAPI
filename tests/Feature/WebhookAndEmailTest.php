@@ -45,11 +45,11 @@ test('SendWebhookJob signs payload with HMAC and records delivery', function () 
 
     Http::assertSent(function ($request) use ($webhookUrl, $secret) {
         $body = $request->body();
-        $expectedSignature = 'sha256='.hash_hmac('sha256', $body, $secret);
+        $expectedSignature = 'sha256=' . hash_hmac('sha256', $body, $secret);
 
         return $request->url() === $webhookUrl
-            && $request->header('X-Factos-Event')[0] === 'document.accepted'
-            && $request->header('X-Factos-Signature')[0] === $expectedSignature;
+            && $request->header('X-Haniafacs-Event')[0] === 'document.accepted'
+            && $request->header('X-Haniafacs-Signature')[0] === $expectedSignature;
     });
 
     $this->assertDatabaseHas('webhook_deliveries', [

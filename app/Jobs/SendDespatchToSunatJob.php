@@ -195,7 +195,7 @@ class SendDespatchToSunatJob implements ShouldQueue
     private function handleRetry(string $errorMessage, ?string $errorCode = null): void
     {
         $retries = $this->despatch->retry_count + 1;
-        $delays = config('factos.retry_delays', [60, 300, 900, 3600, 14400]);
+        $delays = config('haniafacs.retry_delays', [60, 300, 900, 3600, 14400]);
         $attemptIndex = min($retries - 1, count($delays) - 1);
         $secondsDelay = $delays[$attemptIndex];
 

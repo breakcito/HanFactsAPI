@@ -27,15 +27,15 @@ class SystemSettingController extends Controller
             'mail_password' => $settings['mail_password']->value ? '********' : '',
             'has_password' => !empty($settings['mail_password']->value),
             'mail_encryption' => $settings['mail_encryption']->value ?? (config('mail.mailers.smtp.encryption') ?? 'tls'),
-            'mail_from_address' => $settings['mail_from_address']->value ?? (config('mail.from.address') ?? 'facturacion@factos.pe'),
-            'mail_from_name' => $settings['mail_from_name']->value ?? (config('mail.from.name') ?? 'Factos Facturador'),
+            'mail_from_address' => $settings['mail_from_address']->value ?? (config('mail.from.address') ?? 'facturacion@haniafacs.pe'),
+            'mail_from_name' => $settings['mail_from_name']->value ?? (config('mail.from.name') ?? 'Haniafacs Facturador'),
         ];
 
         $apisPeruConfig = [
-            'api_key_dni_ruc' => $settings['api_key_dni_ruc']->value ?? (config('factos.apisperu.token_dni_ruc') ?? ''),
-            'api_key_tc' => $settings['api_key_tc']->value ?? (config('factos.apisperu.token_exchange_rate') ?? ''),
-            'dni_ruc_url' => $settings['dni_ruc_url']->value ?? config('factos.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'),
-            'exchange_rate_url' => $settings['exchange_rate_url']->value ?? config('factos.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'),
+            'api_key_dni_ruc' => $settings['api_key_dni_ruc']->value ?? (config('haniafacs.apisperu.token_dni_ruc') ?? ''),
+            'api_key_tc' => $settings['api_key_tc']->value ?? (config('haniafacs.apisperu.token_exchange_rate') ?? ''),
+            'dni_ruc_url' => $settings['dni_ruc_url']->value ?? config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'),
+            'exchange_rate_url' => $settings['exchange_rate_url']->value ?? config('haniafacs.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'),
         ];
 
         return response()->json([
@@ -114,8 +114,8 @@ class SystemSettingController extends Controller
         }
 
         $encryption = strtolower((string) ($data['mail_encryption'] ?? SystemSetting::get('mail_encryption', config('mail.mailers.smtp.encryption', 'tls'))));
-        $fromAddress = $data['mail_from_address'] ?? SystemSetting::get('mail_from_address', config('mail.from.address', 'facturacion@factos.pe'));
-        $fromName = $data['mail_from_name'] ?? SystemSetting::get('mail_from_name', config('mail.from.name', 'Factos Facturador'));
+        $fromAddress = $data['mail_from_address'] ?? SystemSetting::get('mail_from_address', config('mail.from.address', 'facturacion@haniafacs.pe'));
+        $fromName = $data['mail_from_name'] ?? SystemSetting::get('mail_from_name', config('mail.from.name', 'Haniafacs Facturador'));
 
         $testMailerKey = 'system_test_' . time();
         Config::set("mail.mailers.{$testMailerKey}", [
@@ -130,11 +130,11 @@ class SystemSettingController extends Controller
 
         try {
             Mail::mailer($testMailerKey)->raw(
-                "¡Hola!\n\nEste es un correo de prueba enviado exitosamente desde el sistema gestor Factos.\nFecha y hora: " . now()->setTimezone(config('app.timezone', 'America/Lima'))->format('d/m/Y h:i:s A') . "\nHost SMTP: {$host}:{$port}\nRemitente: {$fromName} <{$fromAddress}>",
+                "¡Hola!\n\nEste es un correo de prueba enviado exitosamente desde el sistema gestor Haniafacs.\nFecha y hora: " . now()->setTimezone(config('app.timezone', 'America/Lima'))->format('d/m/Y h:i:s A') . "\nHost SMTP: {$host}:{$port}\nRemitente: {$fromName} <{$fromAddress}>",
                 function ($message) use ($recipient, $fromAddress, $fromName) {
                     $message->to($recipient)
                         ->from($fromAddress, $fromName)
-                        ->subject('✅ Prueba de Conexión SMTP - Factos Facturador');
+                        ->subject('✅ Prueba de Conexión SMTP - Haniafacs Facturador');
                 }
             );
 
@@ -165,8 +165,8 @@ class SystemSettingController extends Controller
         try {
             if ($type === 'dni') {
                 $dni = $query ?: '47586940';
-                $token = $customToken ?: SystemSetting::get('api_key_dni_ruc', config('factos.apisperu.token_dni_ruc', ''));
-                $baseUrl = SystemSetting::get('dni_ruc_url', config('factos.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
+                $token = $customToken ?: SystemSetting::get('api_key_dni_ruc', config('haniafacs.apisperu.token_dni_ruc', ''));
+                $baseUrl = SystemSetting::get('dni_ruc_url', config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
 
                 $res = Http::withToken($token)->timeout(10)->get("{$baseUrl}/dni/{$dni}");
                 if (!$res->successful()) {
@@ -182,8 +182,8 @@ class SystemSettingController extends Controller
 
             if ($type === 'ruc') {
                 $ruc = $query ?: '20000000001';
-                $token = $customToken ?: SystemSetting::get('api_key_dni_ruc', config('factos.apisperu.token_dni_ruc', ''));
-                $baseUrl = SystemSetting::get('dni_ruc_url', config('factos.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
+                $token = $customToken ?: SystemSetting::get('api_key_dni_ruc', config('haniafacs.apisperu.token_dni_ruc', ''));
+                $baseUrl = SystemSetting::get('dni_ruc_url', config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
 
                 $res = Http::withToken($token)->timeout(10)->get("{$baseUrl}/ruc/{$ruc}");
                 if (!$res->successful()) {
@@ -198,8 +198,8 @@ class SystemSettingController extends Controller
             }
 
             if ($type === 'tc') {
-                $token = $customToken ?: SystemSetting::get('api_key_tc', config('factos.apisperu.token_exchange_rate', ''));
-                $baseUrl = SystemSetting::get('exchange_rate_url', config('factos.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'));
+                $token = $customToken ?: SystemSetting::get('api_key_tc', config('haniafacs.apisperu.token_exchange_rate', ''));
+                $baseUrl = SystemSetting::get('exchange_rate_url', config('haniafacs.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'));
                 $source = strtolower((string) ($request->input('source', 'sunat') ?: 'sunat'));
                 if (!in_array($source, ['sunat', 'sbs'], true)) {
                     $source = 'sunat';
@@ -211,7 +211,7 @@ class SystemSettingController extends Controller
 
                 return response()->json([
                     'status' => 'success',
-                    'message' => 'Consulta Tipo de Cambio ('.strtoupper($source).') exitosa',
+                    'message' => 'Consulta Tipo de Cambio (' . strtoupper($source) . ') exitosa',
                     'data' => $tcData,
                 ]);
             }

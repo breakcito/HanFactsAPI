@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-echo "Starting FactosAPI container..."
+echo "Starting HaniafacsAPI container..."
 
 # Setup permissions
 mkdir -p /var/www/html/storage/app/tenants \
@@ -37,5 +37,5 @@ if [ "${RUN_SEEDER:-false}" = "true" ]; then
     php /var/www/html/artisan db:seed --force || echo "Seeder failed or skipped, continuing..."
 fi
 
-echo "FactosAPI ready. Starting supervisord..."
+echo "HaniafacsAPI ready. Starting supervisord..."
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf

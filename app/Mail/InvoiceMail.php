@@ -79,13 +79,13 @@ class InvoiceMail extends Mailable
 
         if (!empty($this->document->xml_content)) {
             $attachments[] = Attachment::fromData(
-                fn () => $this->document->xml_content,
+                fn() => $this->document->xml_content,
                 "{$baseName}.xml"
             )->withMime('application/xml');
         }
 
         $attachments[] = Attachment::fromData(
-            fn () => app(PdfGeneratorService::class)->renderPdfBytes($this->document),
+            fn() => app(PdfGeneratorService::class)->renderPdfBytes($this->document),
             "{$baseName}.pdf"
         )->withMime('application/pdf');
 
@@ -120,7 +120,7 @@ class InvoiceMail extends Mailable
             </table>
             <p style='color: #64748b; font-size: 13px;'>Encontrará el archivo XML firmado y la representación impresa en PDF como archivos adjuntos a este mensaje.</p>
             <hr style='border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;'>
-            <p style='color: #94a3b8; font-size: 11px; text-align: center;'>FactosAPI — Comprobantes Electrónicos</p>
+            <p style='color: #94a3b8; font-size: 11px; text-align: center;'>HaniafacsAPI — Comprobantes Electrónicos</p>
         </div>
         ";
     }

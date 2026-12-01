@@ -12,28 +12,28 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('documents:retry-waiting')->everyMinute();
 Schedule::command('documents:check-void-tickets')->everyMinute();
 
-Artisan::command('factos:process-document {id}', function (string $id) {
+Artisan::command('haniafacs:process-document {id}', function (string $id) {
     $doc = Document::find($id);
     if ($doc) {
         ProcessDocumentJob::dispatchSync($doc);
     }
 })->purpose('Procesa firma XML, envío a SUNAT, correo y webhook de un comprobante en segundo plano');
 
-Artisan::command('factos:send-document {id}', function (string $id) {
+Artisan::command('haniafacs:send-document {id}', function (string $id) {
     $doc = Document::find($id);
     if ($doc) {
         SendDocumentToSunatJob::dispatchSync($doc);
     }
 })->purpose('Envía a SUNAT el XML ya firmado de un comprobante');
 
-Artisan::command('factos:process-despatch {id}', function (string $id) {
+Artisan::command('haniafacs:process-despatch {id}', function (string $id) {
     $desp = Despatch::find($id);
     if ($desp) {
         ProcessDespatchJob::dispatchSync($desp);
     }
 })->purpose('Procesa firma XML, envío a SUNAT y webhook de una guía de remisión en segundo plano');
 
-Artisan::command('factos:send-despatch {id}', function (string $id) {
+Artisan::command('haniafacs:send-despatch {id}', function (string $id) {
     $desp = Despatch::find($id);
     if ($desp) {
         SendDespatchToSunatJob::dispatchSync($desp);
