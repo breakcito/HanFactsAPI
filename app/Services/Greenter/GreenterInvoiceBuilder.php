@@ -56,7 +56,7 @@ class GreenterInvoiceBuilder
             ->setNumDoc($document->client_doc_number)
             ->setRznSocial($document->client_name)
             ->setAddress($clientAddress);
-        if (!empty($document->client_email)) {
+        if (! empty($document->client_email)) {
             $greenterClient->setEmail($document->client_email);
         }
 
@@ -77,7 +77,7 @@ class GreenterInvoiceBuilder
         // Pre-calcular suma de anticipos aplicados para UBL 2.1 (LineExtensionAmount, AllowanceCharge 04, TaxInclusiveAmount)
         $anticipos = [];
         $totalAnticipos = 0.0;
-        if (!empty($document->prepayments)) {
+        if (! empty($document->prepayments)) {
             foreach ($document->prepayments as $ant) {
                 $antTotal = (float) $ant['total'];
                 $anticipos[] = (new Prepayment)
@@ -103,7 +103,7 @@ class GreenterInvoiceBuilder
         $grossLineValorVenta = 0.0;
         foreach ($document->items as $it) {
             $itIgvType = $it->igv_type ?: '10';
-            if (!in_array($itIgvType, ['11', '12', '13', '14', '15', '16', '21', '31', '32', '33', '34', '35', '36', '37'], true)) {
+            if (! in_array($itIgvType, ['11', '12', '13', '14', '15', '16', '21', '31', '32', '33', '34', '35', '36', '37'], true)) {
                 $grossLineValorVenta += (float) $it->quantity * (float) $it->unit_value;
             }
         }
@@ -124,7 +124,7 @@ class GreenterInvoiceBuilder
             ->setTipoMoneda($document->currency)
             ->setCompany($greenterCompany)
             ->setClient($greenterClient)
-            ->setMtoOperGravadas(($taxable > 0 || !$hasOtherOps) ? $taxable : null)
+            ->setMtoOperGravadas(($taxable > 0 || ! $hasOtherOps) ? $taxable : null)
             ->setMtoOperInafectas($unaffected > 0 ? $unaffected : null)
             ->setMtoOperExoneradas($exonerated > 0 ? $exonerated : null)
             ->setMtoOperExportacion($exportation > 0 ? $exportation : null)
@@ -135,7 +135,7 @@ class GreenterInvoiceBuilder
             ->setSubTotal($subTotalUbl)
             ->setMtoImpVenta($total);
 
-        if (!empty($document->observations)) {
+        if (! empty($document->observations)) {
             $invoice->setObservacion($document->observations);
         }
 
@@ -157,7 +157,7 @@ class GreenterInvoiceBuilder
         // Forma de pago
         if (strtolower($document->payment_method) === 'credito') {
             $creditAmount = $total;
-            if (!empty($document->installments)) {
+            if (! empty($document->installments)) {
                 $installmentsSum = 0.0;
                 $cuotas = [];
                 foreach ($document->installments as $inst) {
@@ -173,7 +173,7 @@ class GreenterInvoiceBuilder
                 $invoice->setFormaPago(new FormaPagoCredito($creditAmount));
                 $invoice->setCuotas($cuotas);
             } else {
-                if (!empty($document->detraction) && !empty($document->detraction['percent'])) {
+                if (! empty($document->detraction) && ! empty($document->detraction['percent'])) {
                     $detrPercent = (float) $document->detraction['percent'];
                     $creditAmount = round($total * (1 - ($detrPercent / 100)), 2);
                 }
@@ -193,7 +193,7 @@ class GreenterInvoiceBuilder
                 ->setMontoBase($anticipoBase)
                 ->setMonto($anticipoBase);
         }
-        if (!empty($document->retention)) {
+        if (! empty($document->retention)) {
             $ret = $document->retention;
             $descuentos[] = (new Charge)
                 ->setCodTipo('62')
@@ -209,12 +209,12 @@ class GreenterInvoiceBuilder
                 ->setMonto((float) $document->total_discount);
         }
 
-        if (!empty($descuentos)) {
+        if (! empty($descuentos)) {
             $invoice->setDescuentos($descuentos);
         }
 
         // Detracciones (en SUNAT UBL 2.1 el monto siempre se informa en PEN redondeado a enteros)
-        if (!empty($document->detraction)) {
+        if (! empty($document->detraction)) {
             $detr = $document->detraction;
             $detraccion = (new Detraction)
                 ->setCodMedioPago($detr['payment_method_code'] ?? '003')
@@ -226,13 +226,13 @@ class GreenterInvoiceBuilder
         }
 
         // Anticipos (pre-calculados arriba)
-        if (!empty($anticipos)) {
+        if (! empty($anticipos)) {
             $invoice->setAnticipos($anticipos)
                 ->setTotalAnticipos($totalAnticipos);
         }
 
         // Guías y Documentos Relacionados
-        if (!empty($document->related_documents)) {
+        if (! empty($document->related_documents)) {
             $guias = [];
             foreach ($document->related_documents as $rel) {
                 $guias[] = (new GreenterDocRel)
@@ -260,7 +260,7 @@ class GreenterInvoiceBuilder
             $isExport = ($igvType === '40');
 
             $detail = (new SaleDetail)
-                ->setCodProducto($item->internal_code ?: 'ITEM-' . ($index + 1))
+                ->setCodProducto($item->internal_code ?: 'ITEM-'.($index + 1))
                 ->setUnidad($item->unit_code ?: 'NIU')
                 ->setDescripcion($item->description)
                 ->setCantidad($qty)
@@ -309,7 +309,7 @@ class GreenterInvoiceBuilder
                     ->setMtoValorVenta($qty * $unitVal);
             }
 
-            if (!empty($item->attributes['icbper']) || !empty($item->attributes['icbper_amount'])) {
+            if (! empty($item->attributes['icbper']) || ! empty($item->attributes['icbper_amount'])) {
                 $factor = (float) ($item->attributes['factor_icbper'] ?? 0.50);
                 $itemIcbper = (float) ($item->attributes['icbper_amount'] ?? ($qty * $factor));
                 $detail->setIcbper($itemIcbper)
@@ -337,7 +337,7 @@ class GreenterInvoiceBuilder
                 ->setValue('TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE');
         }
 
-        if (!empty($document->detraction)) {
+        if (! empty($document->detraction)) {
             $detrService = (string) ($document->detraction['service_code'] ?? '');
             $opType = (string) ($document->operation_type ?? '');
             $detrLegend = match (true) {

@@ -33,7 +33,7 @@ class SendDocumentToSunatJob implements ShouldQueue
         $disk = config('haniafacs.storage_disk', 'local');
 
         $signedXml = $this->document->xml_content;
-        if (!$signedXml) {
+        if (! $signedXml) {
             if ($this->document->xml_path && Storage::disk($disk)->exists($this->document->xml_path)) {
                 $signedXml = Storage::disk($disk)->get($this->document->xml_path);
             } else {
@@ -121,7 +121,7 @@ class SendDocumentToSunatJob implements ShouldQueue
      */
     private function isDefinitiveRejection(string $code): bool
     {
-        if (!ctype_digit($code)) {
+        if (! ctype_digit($code)) {
             return false;
         }
 

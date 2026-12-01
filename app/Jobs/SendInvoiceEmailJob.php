@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Mail\InvoiceMail;
 use App\Models\Company;
 use App\Models\Document;
+use App\Models\SystemSetting;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -30,17 +31,17 @@ class SendInvoiceEmailJob implements ShouldQueue
         $company = $this->document->company;
 
         // Cleanly discard if email notifications are inactive
-        if (!$company->email_notifications_active) {
+        if (! $company->email_notifications_active) {
             return;
         }
 
         $clientEmail = null;
-        if ($company->send_to_client_email && !empty($this->document->client_email)) {
+        if ($company->send_to_client_email && ! empty($this->document->client_email)) {
             $clientEmail = filter_var($this->document->client_email, FILTER_VALIDATE_EMAIL) ?: null;
         }
 
         $ccEmails = [];
-        if (!empty($company->company_copy_emails)) {
+        if (! empty($company->company_copy_emails)) {
             foreach ($company->company_copy_emails as $email) {
                 if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
                     $ccEmails[] = $email;
@@ -48,7 +49,7 @@ class SendInvoiceEmailJob implements ShouldQueue
             }
         }
 
-        if (!$clientEmail && empty($ccEmails)) {
+        if (! $clientEmail && empty($ccEmails)) {
             Log::info("SendInvoiceEmailJob: No valid recipient found for document {$this->document->id}");
 
             return;
@@ -62,7 +63,7 @@ class SendInvoiceEmailJob implements ShouldQueue
                 try {
                     $companyMailer = $this->resolveCompanyMailer($company);
                     $pendingMail = $companyMailer->to($clientEmail);
-                    if (!empty($ccEmails)) {
+                    if (! empty($ccEmails)) {
                         $pendingMail->cc($ccEmails);
                     }
 
@@ -74,11 +75,11 @@ class SendInvoiceEmailJob implements ShouldQueue
             }
 
             // Si la empresa no proporcionó credenciales o falló el envío con las suyas, el facturador lo envía
-            if (!$sent) {
+            if (! $sent) {
                 try {
                     $facturadorMailer = $this->resolveFacturadorMailer();
                     $pendingMail = $facturadorMailer->to($clientEmail);
-                    if (!empty($ccEmails)) {
+                    if (! empty($ccEmails)) {
                         $pendingMail->cc($ccEmails);
                     }
 
@@ -94,7 +95,7 @@ class SendInvoiceEmailJob implements ShouldQueue
             try {
                 $facturadorMailer = $this->resolveFacturadorMailer();
                 $pendingMail = $facturadorMailer->to($primaryCompanyEmail);
-                if (!empty($ccEmails)) {
+                if (! empty($ccEmails)) {
                     $pendingMail->cc($ccEmails);
                 }
 
@@ -130,14 +131,14 @@ class SendInvoiceEmailJob implements ShouldQueue
 
     private function resolveFacturadorMailer(): Mailer
     {
-        $mailer = \App\Models\SystemSetting::get('mail_mailer', config('mail.default', 'smtp'));
+        $mailer = SystemSetting::get('mail_mailer', config('mail.default', 'smtp'));
 
         if ($mailer === 'smtp') {
-            $host = \App\Models\SystemSetting::get('mail_host', config('mail.mailers.smtp.host', 'smtp.gmail.com'));
-            $port = (int) \App\Models\SystemSetting::get('mail_port', config('mail.mailers.smtp.port', 587));
-            $username = \App\Models\SystemSetting::get('mail_username', config('mail.mailers.smtp.username'));
-            $password = \App\Models\SystemSetting::get('mail_password', config('mail.mailers.smtp.password'));
-            $encryption = strtolower((string) \App\Models\SystemSetting::get('mail_encryption', config('mail.mailers.smtp.encryption', 'tls')));
+            $host = SystemSetting::get('mail_host', config('mail.mailers.smtp.host', 'smtp.gmail.com'));
+            $port = (int) SystemSetting::get('mail_port', config('mail.mailers.smtp.port', 587));
+            $username = SystemSetting::get('mail_username', config('mail.mailers.smtp.username'));
+            $password = SystemSetting::get('mail_password', config('mail.mailers.smtp.password'));
+            $encryption = strtolower((string) SystemSetting::get('mail_encryption', config('mail.mailers.smtp.encryption', 'tls')));
             if ($encryption === 'none' || $encryption === 'null' || $encryption === '') {
                 $encryption = null;
             }

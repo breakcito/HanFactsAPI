@@ -51,7 +51,7 @@ class GreenterNoteBuilder
             ->setNumDoc($document->client_doc_number)
             ->setRznSocial($document->client_name)
             ->setAddress($clientAddress);
-        if (!empty($document->client_email)) {
+        if (! empty($document->client_email)) {
             $greenterClient->setEmail($document->client_email);
         }
 
@@ -90,7 +90,7 @@ class GreenterNoteBuilder
             ->setTipoMoneda($document->currency)
             ->setCompany($greenterCompany)
             ->setClient($greenterClient)
-            ->setMtoOperGravadas(($taxable > 0 || !$hasOtherOps) ? $taxable : null)
+            ->setMtoOperGravadas(($taxable > 0 || ! $hasOtherOps) ? $taxable : null)
             ->setMtoOperInafectas($unaffected > 0 ? $unaffected : null)
             ->setMtoOperExoneradas($exonerated > 0 ? $exonerated : null)
             ->setMtoOperExportacion($exportation > 0 ? $exportation : null)
@@ -110,7 +110,7 @@ class GreenterNoteBuilder
         }
 
         // Forma de pago al crédito y cuotas (ej. NC Motivo 13: Ajustes - montos y/o fechas de pago)
-        if (strtolower((string) $document->payment_method) === 'credito' && !empty($document->installments)) {
+        if (strtolower((string) $document->payment_method) === 'credito' && ! empty($document->installments)) {
             $installmentsSum = 0.0;
             $cuotas = [];
             foreach ($document->installments as $inst) {
@@ -126,17 +126,17 @@ class GreenterNoteBuilder
 
         // Documento relacionado: Nueva Factura Electrónica en NC Motivo 02 (Anulación por error en el RUC)
         $relDocs = [];
-        if (!empty($noteData['new_invoice_number'])) {
+        if (! empty($noteData['new_invoice_number'])) {
             $relDocs[] = (new GreenterDocRel)
                 ->setTipoDoc($affectedType)
                 ->setNroDoc(trim((string) $noteData['new_invoice_number']));
         }
-        if (!empty($relDocs)) {
+        if (! empty($relDocs)) {
             $note->setRelDocs($relDocs);
         }
 
         // Guías y Documentos Relacionados
-        if (!empty($document->related_documents)) {
+        if (! empty($document->related_documents)) {
             $guias = [];
             foreach ($document->related_documents as $rel) {
                 $guias[] = (new GreenterDocRel)
@@ -164,14 +164,14 @@ class GreenterNoteBuilder
             $isExport = ($igvType === '40');
 
             $description = $item->description;
-            if (($noteData['code'] ?? '') === '03' && (!empty($noteData['dice']) || !empty($noteData['debe_decir']))) {
-                $dicePart = !empty($noteData['dice']) ? 'DICE: ' . trim($noteData['dice']) : '';
-                $debePart = !empty($noteData['debe_decir']) ? 'DEBE DECIR: ' . trim($noteData['debe_decir']) : '';
+            if (($noteData['code'] ?? '') === '03' && (! empty($noteData['dice']) || ! empty($noteData['debe_decir']))) {
+                $dicePart = ! empty($noteData['dice']) ? 'DICE: '.trim($noteData['dice']) : '';
+                $debePart = ! empty($noteData['debe_decir']) ? 'DEBE DECIR: '.trim($noteData['debe_decir']) : '';
                 $description = trim("{$dicePart} {$debePart}");
             }
 
             $detail = (new SaleDetail)
-                ->setCodProducto($item->internal_code ?: 'ITEM-' . ($index + 1))
+                ->setCodProducto($item->internal_code ?: 'ITEM-'.($index + 1))
                 ->setUnidad($item->unit_code ?: 'NIU')
                 ->setDescripcion($description)
                 ->setCantidad($qty)
@@ -220,7 +220,7 @@ class GreenterNoteBuilder
                     ->setMtoValorVenta($qty * $unitVal);
             }
 
-            if (!empty($item->attributes['icbper']) || !empty($item->attributes['icbper_amount'])) {
+            if (! empty($item->attributes['icbper']) || ! empty($item->attributes['icbper_amount'])) {
                 $factor = (float) ($item->attributes['factor_icbper'] ?? 0.50);
                 $itemIcbper = (float) ($item->attributes['icbper_amount'] ?? ($qty * $factor));
                 $detail->setIcbper($itemIcbper)

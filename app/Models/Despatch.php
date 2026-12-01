@@ -8,8 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
-
+use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * @property string $id
  * @property string $company_id
@@ -71,7 +70,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, DespatchItem> $items
  * @property-read Collection<int, WebhookDelivery> $webhookDeliveries
  */
-use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 class Despatch extends Model
 {
@@ -82,7 +81,7 @@ class Despatch extends Model
         static::creating(function (Despatch $despatch): void {
             if ($despatch->company_id) {
                 $company = $despatch->relationLoaded('company') ? $despatch->company : Company::find($despatch->company_id);
-                if ($company && !$company->is_production) {
+                if ($company && ! $company->is_production) {
                     $despatch->is_production = false;
                 } elseif ($despatch->is_production === null && $company) {
                     $despatch->is_production = (bool) $company->is_production;
@@ -188,7 +187,7 @@ class Despatch extends Model
 
     public function isTest(): bool
     {
-        return !$this->is_production;
+        return ! $this->is_production;
     }
 
     public function getDocumentNumber(): string

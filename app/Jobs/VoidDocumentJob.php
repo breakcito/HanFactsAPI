@@ -43,7 +43,7 @@ class VoidDocumentJob implements ShouldQueue
         $this->document->void_xml_content = $voiding['xml'];
         $this->document->void_xml_path = null;
 
-        if (!$result->isSuccess()) {
+        if (! $result->isSuccess()) {
             // Keep document accepted so the company can retry voiding; record error in void fields
             $this->document->status = 'accepted';
             $this->document->void_sunat_code = $result->getError()?->getCode() ?? 'ERROR';
@@ -88,7 +88,7 @@ class VoidDocumentJob implements ShouldQueue
                 $this->document->save();
             }
         } catch (Throwable $e) {
-            $this->document->void_sunat_description = 'Ticket generado: ' . $ticket . '. Error al consultar: ' . $e->getMessage();
+            $this->document->void_sunat_description = 'Ticket generado: '.$ticket.'. Error al consultar: '.$e->getMessage();
             $this->document->save();
         }
     }

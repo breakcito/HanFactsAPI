@@ -37,7 +37,7 @@ class SendDespatchToSunatJob implements ShouldQueue
         }
 
         $signedXml = $this->despatch->xml_content;
-        if (!$signedXml) {
+        if (! $signedXml) {
             $disk = config('filesystems.default', 'local');
             if ($this->despatch->xml_path && Storage::disk($disk)->exists($this->despatch->xml_path)) {
                 $signedXml = Storage::disk($disk)->get($this->despatch->xml_path);
@@ -137,7 +137,7 @@ class SendDespatchToSunatJob implements ShouldQueue
                         $this->despatch->update([
                             'status' => 'waiting_sunat',
                             'sunat_code' => $code,
-                            'sunat_description' => 'Guía enviada a SUNAT. Ticket en procesamiento: ' . $ticket,
+                            'sunat_description' => 'Guía enviada a SUNAT. Ticket en procesamiento: '.$ticket,
                             'next_retry_at' => Carbon::now()->addMinutes(1),
                         ]);
 
@@ -177,13 +177,13 @@ class SendDespatchToSunatJob implements ShouldQueue
             }
 
         } catch (Throwable $e) {
-            $this->handleRetry('Error de conexión con SUNAT: ' . $e->getMessage());
+            $this->handleRetry('Error de conexión con SUNAT: '.$e->getMessage());
         }
     }
 
     private function isDefinitiveRejection(string $code): bool
     {
-        if (!ctype_digit($code)) {
+        if (! ctype_digit($code)) {
             return false;
         }
 

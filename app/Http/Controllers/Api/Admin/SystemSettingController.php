@@ -25,7 +25,7 @@ class SystemSettingController extends Controller
             'mail_port' => (int) ($settings['mail_port']->value ?? config('mail.mailers.smtp.port', 587)),
             'mail_username' => $settings['mail_username']->value ?? (config('mail.mailers.smtp.username') ?? ''),
             'mail_password' => $settings['mail_password']->value ? '********' : '',
-            'has_password' => !empty($settings['mail_password']->value),
+            'has_password' => ! empty($settings['mail_password']->value),
             'mail_encryption' => $settings['mail_encryption']->value ?? (config('mail.mailers.smtp.encryption') ?? 'tls'),
             'mail_from_address' => $settings['mail_from_address']->value ?? (config('mail.from.address') ?? 'facturacion@haniafacs.pe'),
             'mail_from_name' => $settings['mail_from_name']->value ?? (config('mail.from.name') ?? 'Haniafacs Facturador'),
@@ -117,7 +117,7 @@ class SystemSettingController extends Controller
         $fromAddress = $data['mail_from_address'] ?? SystemSetting::get('mail_from_address', config('mail.from.address', 'facturacion@haniafacs.pe'));
         $fromName = $data['mail_from_name'] ?? SystemSetting::get('mail_from_name', config('mail.from.name', 'Haniafacs Facturador'));
 
-        $testMailerKey = 'system_test_' . time();
+        $testMailerKey = 'system_test_'.time();
         Config::set("mail.mailers.{$testMailerKey}", [
             'transport' => 'smtp',
             'host' => $host,
@@ -130,7 +130,7 @@ class SystemSettingController extends Controller
 
         try {
             Mail::mailer($testMailerKey)->raw(
-                "¡Hola!\n\nEste es un correo de prueba enviado exitosamente desde el sistema gestor Haniafacs.\nFecha y hora: " . now()->setTimezone(config('app.timezone', 'America/Lima'))->format('d/m/Y h:i:s A') . "\nHost SMTP: {$host}:{$port}\nRemitente: {$fromName} <{$fromAddress}>",
+                "¡Hola!\n\nEste es un correo de prueba enviado exitosamente desde el sistema gestor Haniafacs.\nFecha y hora: ".now()->setTimezone(config('app.timezone', 'America/Lima'))->format('d/m/Y h:i:s A')."\nHost SMTP: {$host}:{$port}\nRemitente: {$fromName} <{$fromAddress}>",
                 function ($message) use ($recipient, $fromAddress, $fromName) {
                     $message->to($recipient)
                         ->from($fromAddress, $fromName)
@@ -145,7 +145,7 @@ class SystemSettingController extends Controller
         } catch (Throwable $e) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Error al enviar correo de prueba: ' . $e->getMessage(),
+                'message' => 'Error al enviar correo de prueba: '.$e->getMessage(),
             ], 422);
         }
     }
@@ -169,7 +169,7 @@ class SystemSettingController extends Controller
                 $baseUrl = SystemSetting::get('dni_ruc_url', config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
 
                 $res = Http::withToken($token)->timeout(10)->get("{$baseUrl}/dni/{$dni}");
-                if (!$res->successful()) {
+                if (! $res->successful()) {
                     throw new Exception("Error ({$res->status()}): {$res->body()}");
                 }
 
@@ -186,7 +186,7 @@ class SystemSettingController extends Controller
                 $baseUrl = SystemSetting::get('dni_ruc_url', config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
 
                 $res = Http::withToken($token)->timeout(10)->get("{$baseUrl}/ruc/{$ruc}");
-                if (!$res->successful()) {
+                if (! $res->successful()) {
                     throw new Exception("Error ({$res->status()}): {$res->body()}");
                 }
 
@@ -201,7 +201,7 @@ class SystemSettingController extends Controller
                 $token = $customToken ?: SystemSetting::get('api_key_tc', config('haniafacs.apisperu.token_exchange_rate', ''));
                 $baseUrl = SystemSetting::get('exchange_rate_url', config('haniafacs.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'));
                 $source = strtolower((string) ($request->input('source', 'sunat') ?: 'sunat'));
-                if (!in_array($source, ['sunat', 'sbs'], true)) {
+                if (! in_array($source, ['sunat', 'sbs'], true)) {
                     $source = 'sunat';
                 }
                 $rawDate = $request->input('query');
@@ -211,7 +211,7 @@ class SystemSettingController extends Controller
 
                 return response()->json([
                     'status' => 'success',
-                    'message' => 'Consulta Tipo de Cambio (' . strtoupper($source) . ') exitosa',
+                    'message' => 'Consulta Tipo de Cambio ('.strtoupper($source).') exitosa',
                     'data' => $tcData,
                 ]);
             }

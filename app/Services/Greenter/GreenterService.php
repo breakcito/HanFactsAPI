@@ -39,7 +39,7 @@ class GreenterService
     {
         $see = new See;
         $cacheDir = storage_path('framework/cache/greenter');
-        if (!File::isDirectory($cacheDir)) {
+        if (! File::isDirectory($cacheDir)) {
             File::makeDirectory($cacheDir, 0755, true);
         }
         $see->setCachePath($cacheDir);
@@ -136,14 +136,14 @@ class GreenterService
 
         if ($isProd) {
             $soapClient->setCredentials(
-                $company->ruc . $company->sol_user,
+                $company->ruc.$company->sol_user,
                 $company->sol_pass
             );
         } else {
             $user = ($company->is_production || empty($company->sol_user)) ? 'MODDATOS' : $company->sol_user;
             $pass = ($company->is_production || empty($company->sol_pass)) ? 'moddatos' : $company->sol_pass;
             $soapClient->setCredentials(
-                $company->ruc . $user,
+                $company->ruc.$user,
                 $pass
             );
         }
@@ -277,14 +277,14 @@ class GreenterService
 
         if ($isProd) {
             $soapClient->setCredentials(
-                $company->ruc . $company->sol_user,
+                $company->ruc.$company->sol_user,
                 $company->sol_pass
             );
         } else {
             $user = ($company->is_production || empty($company->sol_user)) ? 'MODDATOS' : $company->sol_user;
             $pass = ($company->is_production || empty($company->sol_pass)) ? 'moddatos' : $company->sol_pass;
             $soapClient->setCredentials(
-                $company->ruc . $user,
+                $company->ruc.$user,
                 $pass
             );
         }
@@ -318,7 +318,7 @@ class GreenterService
             : sprintf('%s.%s', $baseName, $extension);
 
         if ($isVoid) {
-            $filename = 'VOID-' . $filename;
+            $filename = 'VOID-'.$filename;
         }
 
         return sprintf('tenants/%s/%s/%s/%s', $company->ruc, $year, $month, $filename);
@@ -335,7 +335,7 @@ class GreenterService
             : sprintf('%s.%s', $baseName, $extension);
 
         if ($isVoid) {
-            $filename = 'VOID-' . $filename;
+            $filename = 'VOID-'.$filename;
         }
 
         return sprintf('tenants/%s/%s/%s/despatches/%s', $company->ruc, $year, $month, $filename);

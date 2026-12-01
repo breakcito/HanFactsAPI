@@ -12,12 +12,11 @@ class ServiceController extends Controller
 {
     public function __construct(
         protected ApisPeruService $apisPeruService
-    ) {
-    }
+    ) {}
 
     public function dni(string $number): JsonResponse
     {
-        if (!preg_match('/^\d{8}$/', $number)) {
+        if (! preg_match('/^\d{8}$/', $number)) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'El número de DNI debe contener exactamente 8 dígitos.',
@@ -41,7 +40,7 @@ class ServiceController extends Controller
 
     public function ruc(string $number): JsonResponse
     {
-        if (!preg_match('/^(10|15|17|20)\d{9}$/', $number)) {
+        if (! preg_match('/^(10|15|17|20)\d{9}$/', $number)) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'El número de RUC debe tener 11 dígitos y comenzar con 10, 15, 17 o 20.',
@@ -66,7 +65,7 @@ class ServiceController extends Controller
     public function exchangeRate(Request $request): JsonResponse
     {
         $source = strtolower((string) ($request->query('source', 'sunat') ?: 'sunat'));
-        if (!in_array($source, ['sunat', 'sbs'], true)) {
+        if (! in_array($source, ['sunat', 'sbs'], true)) {
             $source = 'sunat';
         }
         $rawDate = $request->query('date');

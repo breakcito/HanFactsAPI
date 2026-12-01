@@ -161,7 +161,7 @@ class GreenterDespatchBuilder
         }
 
         // Documentos Relacionados (Factura, Boleta, etc.) — Catálogo 61 SUNAT GRE 2022
-        if (!empty($despatch->related_documents)) {
+        if (! empty($despatch->related_documents)) {
             $catalog61 = [
                 '01' => 'Factura',
                 '03' => 'Boleta de Venta',
@@ -192,7 +192,7 @@ class GreenterDespatchBuilder
             ];
             $addDocs = [];
             foreach ($despatch->related_documents as $rel) {
-                $docNum = $rel['number'] ?? $rel['document_number'] ?? (($rel['series'] ?? '') . '-' . ($rel['correlative'] ?? ''));
+                $docNum = $rel['number'] ?? $rel['document_number'] ?? (($rel['series'] ?? '').'-'.($rel['correlative'] ?? ''));
                 $emisorRuc = $rel['supplier_ruc'] ?? $rel['company_number'] ?? $company->ruc;
                 $docType = (string) ($rel['type_code'] ?? $rel['document_type'] ?? '01');
                 $docTypeDesc = $rel['type_desc'] ?? ($catalog61[$docType] ?? 'Factura');
@@ -209,7 +209,7 @@ class GreenterDespatchBuilder
         $details = [];
         foreach ($despatch->items as $index => $item) {
             $detail = (new DespatchDetail)
-                ->setCodigo($item->internal_code ?: 'ITEM-' . ($index + 1))
+                ->setCodigo($item->internal_code ?: 'ITEM-'.($index + 1))
                 ->setDescripcion($item->description)
                 ->setUnidad($item->unit_code ?: 'NIU')
                 ->setCantidad((float) $item->quantity);

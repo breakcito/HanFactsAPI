@@ -37,12 +37,13 @@ class CompanyController extends Controller
             'data' => $testCompany->load('user:id,name,email'),
         ], 201);
     }
+
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
         $query = Company::query()->with('user:id,name,email')->withCount(['documents', 'webhookDeliveries']);
 
-        if (!$user->isSuperAdmin()) {
+        if (! $user->isSuperAdmin()) {
             $query->where('user_id', $user->id);
         } else {
             if ($request->filled('user_id')) {
@@ -80,7 +81,7 @@ class CompanyController extends Controller
         $user = $request->user();
         $data = $request->validated();
 
-        if ($user->isSuperAdmin() && !empty($data['user_id'])) {
+        if ($user->isSuperAdmin() && ! empty($data['user_id'])) {
             $data['user_id'] = $data['user_id'];
         } else {
             $data['user_id'] = $user->id;
@@ -108,7 +109,7 @@ class CompanyController extends Controller
     public function show(Request $request, Company $company): JsonResponse
     {
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para acceder a esta empresa.');
+        abort_if(! $user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para acceder a esta empresa.');
 
         return response()->json([
             'status' => 'success',
@@ -119,11 +120,11 @@ class CompanyController extends Controller
     public function update(UpdateCompanyRequest $request, Company $company): JsonResponse
     {
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para modificar esta empresa.');
+        abort_if(! $user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para modificar esta empresa.');
 
         $data = $request->validated();
 
-        if (!$user->isSuperAdmin()) {
+        if (! $user->isSuperAdmin()) {
             unset($data['user_id']);
         }
 
@@ -149,7 +150,7 @@ class CompanyController extends Controller
     public function destroy(Request $request, Company $company): JsonResponse
     {
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para eliminar esta empresa.');
+        abort_if(! $user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para eliminar esta empresa.');
 
         if ($company->documents()->exists()) {
             return response()->json([
@@ -170,7 +171,7 @@ class CompanyController extends Controller
     public function webhooks(Request $request, Company $company): JsonResponse
     {
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para acceder a los webhooks de esta empresa.');
+        abort_if(! $user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para acceder a los webhooks de esta empresa.');
 
         $deliveries = $company->webhookDeliveries()
             ->latest()

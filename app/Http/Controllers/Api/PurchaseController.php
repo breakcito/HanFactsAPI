@@ -15,7 +15,7 @@ class PurchaseController extends Controller
         $user = $request->user();
         $query = PurchaseDocument::query()->with('company');
 
-        if (!$user->isSuperAdmin()) {
+        if (! $user->isSuperAdmin()) {
             $userCompanyIds = $user->companies()->pluck('id');
             $query->whereIn('company_id', $userCompanyIds);
         }
@@ -71,7 +71,7 @@ class PurchaseController extends Controller
         $created = [];
         foreach ($items as $item) {
             $company = Company::findOrFail($item['company_id']);
-            abort_if(!$user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para registrar compras en esta empresa.');
+            abort_if(! $user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para registrar compras en esta empresa.');
 
             $purchase = PurchaseDocument::updateOrCreate(
                 [
@@ -105,7 +105,7 @@ class PurchaseController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => count($created) . ' comprobante(s) de compra registrado(s) correctamente.',
+            'message' => count($created).' comprobante(s) de compra registrado(s) correctamente.',
             'data' => $isBatch ? $created : $created[0],
         ], 201);
     }
@@ -113,7 +113,7 @@ class PurchaseController extends Controller
     public function show(Request $request, PurchaseDocument $purchase): JsonResponse
     {
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $purchase->company->user_id !== $user->id, 403, 'No tiene autorización para consultar este comprobante.');
+        abort_if(! $user->isSuperAdmin() && $purchase->company->user_id !== $user->id, 403, 'No tiene autorización para consultar este comprobante.');
 
         $purchase->loadMissing('company');
 
@@ -126,7 +126,7 @@ class PurchaseController extends Controller
     public function destroy(Request $request, PurchaseDocument $purchase): JsonResponse
     {
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $purchase->company->user_id !== $user->id, 403, 'No tiene autorización para eliminar este comprobante.');
+        abort_if(! $user->isSuperAdmin() && $purchase->company->user_id !== $user->id, 403, 'No tiene autorización para eliminar este comprobante.');
 
         $purchase->delete();
 

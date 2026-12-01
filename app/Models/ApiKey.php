@@ -45,7 +45,7 @@ class ApiKey extends Model
      */
     public static function generateKey(string $prefix = 'haniafacs_live_'): string
     {
-        return $prefix . Str::random(48);
+        return $prefix.Str::random(48);
     }
 
     /**

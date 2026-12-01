@@ -58,7 +58,7 @@ class PdfGeneratorService
         $department = $cData['department'] ?? $document->company?->department ?? '';
         $logoDataUri = $this->resolveCompanyLogoDataUri($cData['logo_url'] ?? $document->company?->logo_path);
         $companyLogoCellHtml = $logoDataUri
-            ? "<td style='width: 15%; vertical-align: middle; padding-right: 12px;'><img src='" . htmlspecialchars($logoDataUri, ENT_QUOTES, 'UTF-8') . "' style='max-height: 78px; max-width: 96px; width: auto; height: auto; display: block;'></td>"
+            ? "<td style='width: 15%; vertical-align: middle; padding-right: 12px;'><img src='".htmlspecialchars($logoDataUri, ENT_QUOTES, 'UTF-8')."' style='max-height: 78px; max-width: 96px; width: auto; height: auto; display: block;'></td>"
             : '';
         $companyInfoWidth = $logoDataUri ? '51%' : '66%';
 
@@ -73,7 +73,7 @@ class PdfGeneratorService
         $montoLetras = NumeroALetras::convert($document->total, $document->currency);
         $formaPago = ($document->due_date && $document->due_date->gt($document->issue_date)) ? 'CRÉDITO' : strtoupper($document->payment_method ?? 'CONTADO');
         $correlativePadded = str_pad((string) $document->correlative, 8, '0', STR_PAD_LEFT);
-        $testBanner = !$document->is_production
+        $testBanner = ! $document->is_production
             ? "<div style='background-color: #fee2e2; border: 1px dashed #ef4444; color: #b91c1c; text-align: center; padding: 6px; font-weight: bold; font-size: 11px; margin-bottom: 12px; border-radius: 4px;'>COMPROBANTE DE PRUEBA / BETA — SIN VALOR TRIBUTARIO</div>"
             : '';
 
@@ -138,9 +138,9 @@ class PdfGeneratorService
             $observationsRowHtml = "
                 <tr>
                     <td class='label' style='vertical-align: top;'>Observaciones:</td>
-                    <td colspan='3' style='white-space: pre-wrap; color: #334155;'>" . htmlspecialchars((string) $document->observations) . "</td>
+                    <td colspan='3' style='white-space: pre-wrap; color: #334155;'>".htmlspecialchars((string) $document->observations).'</td>
                 </tr>
-            ";
+            ';
         }
 
         // Información de Nota de Crédito / Débito (Dice / Debe decir / Motivo)
@@ -154,11 +154,11 @@ class PdfGeneratorService
             $noteHtml = "
                 <div style='margin-top: 8px; margin-bottom: 8px; background-color: #ecfeff; border: 1px solid #67e8f9; border-radius: 4px; padding: 6px 10px; font-size: 10px;'>
                     <strong style='color: #0e7490;'>DOCUMENTO QUE MODIFICA:</strong> {$refDoc} | <strong style='color: #0e7490;'>MOTIVO:</strong> {$reasonDesc}
-                    " . (!empty($nd['new_invoice_number']) ? "<br><strong style='color: #0e7490;'>NUEVA FACTURA ELECTRÓNICA:</strong> " . htmlspecialchars((string) $nd['new_invoice_number']) : '') . "
-                    " . (!empty($nd['dice']) ? "<br><strong>DICE:</strong> " . htmlspecialchars($nd['dice']) : '') . "
-                    " . (!empty($nd['debe_decir']) ? "<br><strong>DEBE DECIR:</strong> " . htmlspecialchars($nd['debe_decir']) : '') . "
+                    ".(! empty($nd['new_invoice_number']) ? "<br><strong style='color: #0e7490;'>NUEVA FACTURA ELECTRÓNICA:</strong> ".htmlspecialchars((string) $nd['new_invoice_number']) : '').'
+                    '.(! empty($nd['dice']) ? '<br><strong>DICE:</strong> '.htmlspecialchars($nd['dice']) : '').'
+                    '.(! empty($nd['debe_decir']) ? '<br><strong>DEBE DECIR:</strong> '.htmlspecialchars($nd['debe_decir']) : '').'
                 </div>
-            ";
+            ';
         }
 
         // Detracción (con leyenda oficial SUNAT y descripción del bien o servicio)
@@ -177,9 +177,9 @@ class PdfGeneratorService
                 default => $paymentMethodCode,
             };
             $usdRefHtml = '';
-            if (!empty($det['amount_usd']) && strtoupper((string) $document->currency) === 'USD') {
+            if (! empty($det['amount_usd']) && strtoupper((string) $document->currency) === 'USD') {
                 $detUsdFmt = number_format((float) $det['amount_usd'], 2);
-                $tcHtml = !empty($det['exchange_rate']) ? ' (TC: ' . number_format((float) $det['exchange_rate'], 3) . ')' : '';
+                $tcHtml = ! empty($det['exchange_rate']) ? ' (TC: '.number_format((float) $det['exchange_rate'], 3).')' : '';
                 $usdRefHtml = " <span style='color: #64748b; font-size: 9px;'>(Ref. USD {$detUsdFmt}{$tcHtml})</span>";
             }
             $detractionHtml = "
@@ -187,14 +187,14 @@ class PdfGeneratorService
                     <strong style='color: #92400e;'>INFORMACIÓN DE LA DETRACCIÓN:</strong><br>
                     <div style='font-weight: bold; color: #0e7490; margin: 2px 0 4px 0;'><strong>Leyenda:</strong> {$detractionLegend}</div>
                     <strong>Bien o Servicio:</strong> {$serviceLabel} | <strong>Medio de pago:</strong> {$medioPagoDesc}<br>
-                    <strong>Nro. Cta. Banco de la Nación:</strong> " . ($det['bank_account'] ?? '-') . " | <strong>Porcentaje de detracción:</strong> " . ($det['percent'] ?? 10) . "% | <strong>Monto detracción:</strong> <strong style='color: #92400e;'>S/ {$detAmount}</strong>{$usdRefHtml}
+                    <strong>Nro. Cta. Banco de la Nación:</strong> ".($det['bank_account'] ?? '-').' | <strong>Porcentaje de detracción:</strong> '.($det['percent'] ?? 10)."% | <strong>Monto detracción:</strong> <strong style='color: #92400e;'>S/ {$detAmount}</strong>{$usdRefHtml}
                 </div>
             ";
         }
 
         // Información del Crédito (Cuotas)
         $creditHtml = '';
-        if (strtolower((string) $document->payment_method) === 'credito' && !empty($document->installments) && is_array($document->installments)) {
+        if (strtolower((string) $document->payment_method) === 'credito' && ! empty($document->installments) && is_array($document->installments)) {
             $cuotaRows = '';
             $netPending = 0.00;
             foreach ($document->installments as $idx => $inst) {
@@ -203,7 +203,7 @@ class PdfGeneratorService
                 $cAmt = (float) ($inst['amount'] ?? 0);
                 $netPending += $cAmt;
                 $cAmtFmt = number_format($cAmt, 2);
-                $cuotaRows .= "<tr><td style='padding: 2px 4px;'>Cuota " . str_pad((string) $cNum, 3, '0', STR_PAD_LEFT) . "</td><td style='padding: 2px 4px;'>{$cDue}</td><td class='text-right' style='padding: 2px 4px;'>{$document->currency} {$cAmtFmt}</td></tr>";
+                $cuotaRows .= "<tr><td style='padding: 2px 4px;'>Cuota ".str_pad((string) $cNum, 3, '0', STR_PAD_LEFT)."</td><td style='padding: 2px 4px;'>{$cDue}</td><td class='text-right' style='padding: 2px 4px;'>{$document->currency} {$cAmtFmt}</td></tr>";
             }
             $netPendingFmt = number_format($netPending, 2);
             $totalCuotas = count($document->installments);
@@ -228,7 +228,7 @@ class PdfGeneratorService
         $pie = $document->pie_pagina;
         if ($pie) {
             $banksHtml = '';
-            if (!empty($pie['cuentas_bancarias']) && is_array($pie['cuentas_bancarias'])) {
+            if (! empty($pie['cuentas_bancarias']) && is_array($pie['cuentas_bancarias'])) {
                 $bankRows = '';
                 foreach ($pie['cuentas_bancarias'] as $b) {
                     $banco = htmlspecialchars($b['banco'] ?? $b['bank_name'] ?? '');
@@ -256,7 +256,7 @@ class PdfGeneratorService
             }
 
             $otrasObsHtml = '';
-            if (!empty($pie['otras_observaciones']) && is_array($pie['otras_observaciones'])) {
+            if (! empty($pie['otras_observaciones']) && is_array($pie['otras_observaciones'])) {
                 $itemsList = implode('<br>• ', array_map('htmlspecialchars', $pie['otras_observaciones']));
                 $otrasObsHtml = "
                     <div style='margin-top: 8px; font-size: 9px; color: #475569;'>
@@ -266,16 +266,16 @@ class PdfGeneratorService
             }
 
             $contactoHtml = '';
-            if (!empty($pie['datos_contacto']) && is_array($pie['datos_contacto'])) {
+            if (! empty($pie['datos_contacto']) && is_array($pie['datos_contacto'])) {
                 $contactInfo = [];
-                if (!empty($pie['datos_contacto']['telefonos'])) {
-                    $contactInfo[] = 'Tel: ' . implode(', ', (array) $pie['datos_contacto']['telefonos']);
+                if (! empty($pie['datos_contacto']['telefonos'])) {
+                    $contactInfo[] = 'Tel: '.implode(', ', (array) $pie['datos_contacto']['telefonos']);
                 }
-                if (!empty($pie['datos_contacto']['correos'])) {
-                    $contactInfo[] = 'Email: ' . implode(', ', (array) $pie['datos_contacto']['correos']);
+                if (! empty($pie['datos_contacto']['correos'])) {
+                    $contactInfo[] = 'Email: '.implode(', ', (array) $pie['datos_contacto']['correos']);
                 }
                 if ($contactInfo) {
-                    $contactoHtml = "<div style='margin-top: 6px; font-size: 9px; color: #64748b;'>" . implode(' | ', $contactInfo) . "</div>";
+                    $contactoHtml = "<div style='margin-top: 6px; font-size: 9px; color: #64748b;'>".implode(' | ', $contactInfo).'</div>';
                 }
             }
 
@@ -355,7 +355,7 @@ class PdfGeneratorService
                     {$companyLogoCellHtml}
                     <td class='company-info' style='width: {$companyInfoWidth};'>
                         <div class='company-name'>{$businessName}</div>
-                        " . ($trademarkName ? "<div style='font-size:11px; color:#c98a1a; font-weight: bold;'>{$trademarkName}</div>" : '') . "
+                        ".($trademarkName ? "<div style='font-size:11px; color:#c98a1a; font-weight: bold;'>{$trademarkName}</div>" : '')."
                         <div class='company-details'>
                             Dirección: {$address}<br>
                             Ubigeo: {$ubigeo} - {$district}, {$province}, {$department}
@@ -373,7 +373,7 @@ class PdfGeneratorService
             <table class='info-table'>
                 <tr>
                     <td class='label'>Cliente:</td>
-                    <td>" . htmlspecialchars((string) $document->client_name) . "</td>
+                    <td>".htmlspecialchars((string) $document->client_name)."</td>
                     <td class='label'>Fecha Emisión:</td>
                     <td>{$document->issue_date->format('d/m/Y')} {$document->issue_time}</td>
                 </tr>
@@ -385,18 +385,18 @@ class PdfGeneratorService
                 </tr>
                 <tr>
                     <td class='label'>Dirección:</td>
-                    <td>" . htmlspecialchars((string) ($document->client_address ?: '-')) . "</td>
+                    <td>".htmlspecialchars((string) ($document->client_address ?: '-'))."</td>
                     <td class='label'>Forma de Pago:</td>
                     <td>{$formaPago}</td>
                 </tr>
-                " . ($document->purchase_order || $document->plate_number ? "
+                ".($document->purchase_order || $document->plate_number ? "
                 <tr>
-                    <td class='label'>" . ($document->purchase_order ? 'Orden de Compra:' : '') . '</td>
-                    <td>' . htmlspecialchars((string) ($document->purchase_order ?: '')) . "</td>
-                    <td class='label'>" . ($document->plate_number ? 'Placa:' : '') . '</td>
-                    <td>' . htmlspecialchars((string) ($document->plate_number ?: '')) . '</td>
+                    <td class='label'>".($document->purchase_order ? 'Orden de Compra:' : '').'</td>
+                    <td>'.htmlspecialchars((string) ($document->purchase_order ?: ''))."</td>
+                    <td class='label'>".($document->plate_number ? 'Placa:' : '').'</td>
+                    <td>'.htmlspecialchars((string) ($document->plate_number ?: '')).'</td>
                 </tr>
-                ' : '') . "
+                ' : '')."
                 {$observationsRowHtml}
             </table>
 
@@ -436,45 +436,45 @@ class PdfGeneratorService
                             {$anticiposTotalesRow}
                             <tr>
                                 <td>Valor Venta:</td>
-                                <td class='text-right'>{$document->currency} " . number_format($valorVenta, 2) . '</td>
+                                <td class='text-right'>{$document->currency} ".number_format($valorVenta, 2).'</td>
                             </tr>
-                            ' . ((float) ($document->total_exportation ?? 0) > 0 ? "
+                            '.((float) ($document->total_exportation ?? 0) > 0 ? "
                             <tr>
                                 <td>Op. Exportación:</td>
-                                <td class='text-right'>{$document->currency} " . number_format((float) $document->total_exportation, 2) . '</td>
-                            </tr>' : '') . '
-                            ' . ((float) $document->total_exonerated > 0 ? "
+                                <td class='text-right'>{$document->currency} ".number_format((float) $document->total_exportation, 2).'</td>
+                            </tr>' : '').'
+                            '.((float) $document->total_exonerated > 0 ? "
                             <tr>
                                 <td>Op. Exoneradas:</td>
-                                <td class='text-right'>{$document->currency} " . number_format((float) $document->total_exonerated, 2) . '</td>
-                            </tr>' : '') . '
-                            ' . ((float) $document->total_unaffected > 0 ? "
+                                <td class='text-right'>{$document->currency} ".number_format((float) $document->total_exonerated, 2).'</td>
+                            </tr>' : '').'
+                            '.((float) $document->total_unaffected > 0 ? "
                             <tr>
                                 <td>Op. Inafectas:</td>
-                                <td class='text-right'>{$document->currency} " . number_format((float) $document->total_unaffected, 2) . '</td>
-                            </tr>' : '') . '
-                            ' . ((float) ($document->total_free ?? 0) > 0 ? "
+                                <td class='text-right'>{$document->currency} ".number_format((float) $document->total_unaffected, 2).'</td>
+                            </tr>' : '').'
+                            '.((float) ($document->total_free ?? 0) > 0 ? "
                             <tr>
                                 <td>Op. Gratuitas:</td>
-                                <td class='text-right'>{$document->currency} " . number_format((float) $document->total_free, 2) . '</td>
-                            </tr>' : '') . '
-                            ' . ((float) $document->total_discount > 0 ? "
+                                <td class='text-right'>{$document->currency} ".number_format((float) $document->total_free, 2).'</td>
+                            </tr>' : '').'
+                            '.((float) $document->total_discount > 0 ? "
                             <tr>
                                 <td>Descuento Total:</td>
-                                <td class='text-right'>{$document->currency} -" . number_format((float) $document->total_discount, 2) . '</td>
-                            </tr>' : '') . "
+                                <td class='text-right'>{$document->currency} -".number_format((float) $document->total_discount, 2).'</td>
+                            </tr>' : '')."
                             <tr>
                                 <td>I.G.V. (18%):</td>
-                                <td class='text-right'>{$document->currency} " . number_format((float) $document->total_igv, 2) . '</td>
+                                <td class='text-right'>{$document->currency} ".number_format((float) $document->total_igv, 2).'</td>
                             </tr>
-                            ' . ((float) $document->total_icbper > 0 ? "
+                            '.((float) $document->total_icbper > 0 ? "
                             <tr>
                                 <td>I.C.B.P.E.R.:</td>
-                                <td class='text-right'>{$document->currency} " . number_format((float) $document->total_icbper, 2) . '</td>
-                            </tr>' : '') . "
+                                <td class='text-right'>{$document->currency} ".number_format((float) $document->total_icbper, 2).'</td>
+                            </tr>' : '')."
                             <tr class='total-row'>
                                 <td>IMPORTE TOTAL:</td>
-                                <td class='text-right'>{$document->currency} " . number_format((float) $document->total, 2) . "</td>
+                                <td class='text-right'>{$document->currency} ".number_format((float) $document->total, 2)."</td>
                             </tr>
                         </table>
                     </td>
@@ -488,22 +488,22 @@ class PdfGeneratorService
             <table style='width: 100%; margin-top: 14px; border-top: 1px dashed #cbd5e1; padding-top: 10px;'>
                 <tr>
                     <td style='width: 105px; vertical-align: middle;'>
-                        " . ($qrCodeDataUri ? "<img src='{$qrCodeDataUri}' style='width: 90px; height: 90px;'>" : '') . "
+                        ".($qrCodeDataUri ? "<img src='{$qrCodeDataUri}' style='width: 90px; height: 90px;'>" : '')."
                     </td>
                     <td style='vertical-align: middle; font-size: 9px; color: #64748b; padding-left: 8px;'>
                         <strong>Representación impresa del comprobante electrónico</strong><br>
-                        <strong>DigestValue (Hash):</strong> <code>" . ($document->hash ?: 'Generando firma digital...') . "</code>
+                        <strong>DigestValue (Hash):</strong> <code>".($document->hash ?: 'Generando firma digital...').'</code>
                     </td>
                 </tr>
             </table>
         </body>
         </html>
-        ";
+        ';
     }
 
     private function renderBankLogoHtml(?string $logo): string
     {
-        if (!$logo) {
+        if (! $logo) {
             return '';
         }
         $trimmed = trim($logo);
@@ -511,7 +511,7 @@ class PdfGeneratorService
             return '';
         }
         if (str_starts_with($trimmed, '<svg')) {
-            $src = 'data:image/svg+xml;base64,' . base64_encode($trimmed);
+            $src = 'data:image/svg+xml;base64,'.base64_encode($trimmed);
         } elseif (str_starts_with($trimmed, 'data:image/') || str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
             $src = $trimmed;
         } else {
@@ -614,7 +614,7 @@ class PdfGeneratorService
             $writer = new Writer($renderer);
             $svg = $writer->writeString($qrContent);
 
-            return 'data:image/svg+xml;base64,' . base64_encode($svg);
+            return 'data:image/svg+xml;base64,'.base64_encode($svg);
         } catch (\Throwable) {
             return null;
         }
@@ -679,7 +679,7 @@ class PdfGeneratorService
         // Indicadores automáticos según modalidad de traslado (Público vs Privado)
         $isPublic = $despatch->isPublicTransport();
         $modalidadLabel = $isPublic ? 'Público' : 'Privado';
-        $hasVehicleOrDriver = !empty($despatch->vehicle_plate) || !empty($despatch->driver_doc_number);
+        $hasVehicleOrDriver = ! empty($despatch->vehicle_plate) || ! empty($despatch->driver_doc_number);
         $indRegVehiculosConductores = ($isPublic && $hasVehicleOrDriver) ? 'SI' : ($isPublic ? 'NO' : 'SI');
         $weightFormatted = $this->formatDecimal((float) $despatch->total_weight, 3, 6);
 
@@ -707,18 +707,18 @@ class PdfGeneratorService
 
         // Secciones de Transportista, Vehículos y Conductores adaptadas a la modalidad y datos registrados
         $carrierSectionHtml = '';
-        if ($isPublic || !empty($despatch->carrier_doc_number) || !empty($despatch->carrier_name)) {
+        if ($isPublic || ! empty($despatch->carrier_doc_number) || ! empty($despatch->carrier_name)) {
             $carrierSectionHtml = "
                 <div class='section-box'>
                     <strong style='color: #0e7490;'>DATOS DEL TRANSPORTISTA:</strong><br>
-                    <strong>Razón Social / Nombre:</strong> " . ($despatch->carrier_name ?: '-') . " — <strong>RUC:</strong> " . ($despatch->carrier_doc_number ?: '-') . "<br>
-                    <strong>Número de registro del MTC:</strong> " . ($despatch->carrier_mtc ?: 'NO ESPECIFICADO') . "
+                    <strong>Razón Social / Nombre:</strong> ".($despatch->carrier_name ?: '-').' — <strong>RUC:</strong> '.($despatch->carrier_doc_number ?: '-').'<br>
+                    <strong>Número de registro del MTC:</strong> '.($despatch->carrier_mtc ?: 'NO ESPECIFICADO').'
                 </div>
-            ";
+            ';
         }
 
         $vehicleSectionHtml = '';
-        if (!empty($despatch->vehicle_plate) || !$isPublic) {
+        if (! empty($despatch->vehicle_plate) || ! $isPublic) {
             $tuceHtml = $despatch->vehicle_certificate
                 ? "<br><strong>Número de TUCE o Certificado de Habilitación Vehicular:</strong> {$despatch->vehicle_certificate}"
                 : '';
@@ -728,20 +728,20 @@ class PdfGeneratorService
             $vehicleSectionHtml = "
                 <div class='section-box'>
                     <strong style='color: #0e7490;'>DATOS DE LOS VEHÍCULOS:</strong><br>
-                    <strong>Principal — Número de placa:</strong> " . ($despatch->vehicle_plate ?: '-') . "{$tuceHtml}{$secHtml}
+                    <strong>Principal — Número de placa:</strong> ".($despatch->vehicle_plate ?: '-')."{$tuceHtml}{$secHtml}
                 </div>
             ";
         }
 
         $driverSectionHtml = '';
-        if (!empty($despatch->driver_doc_number) || !empty($despatch->driver_name) || !$isPublic) {
+        if (! empty($despatch->driver_doc_number) || ! empty($despatch->driver_name) || ! $isPublic) {
             $driverSectionHtml = "
                 <div class='section-box'>
                     <strong style='color: #0e7490;'>DATOS DE LOS CONDUCTORES:</strong><br>
-                    <strong>Principal:</strong> " . ($despatch->driver_name ?: '-') . " — <strong>DOCUMENTO DE IDENTIDAD N°:</strong> " . ($despatch->driver_doc_number ?: '-') . "<br>
-                    <strong>Número de licencia de conducir:</strong> " . ($despatch->driver_license ?: '-') . "
+                    <strong>Principal:</strong> ".($despatch->driver_name ?: '-').' — <strong>DOCUMENTO DE IDENTIDAD N°:</strong> '.($despatch->driver_doc_number ?: '-').'<br>
+                    <strong>Número de licencia de conducir:</strong> '.($despatch->driver_license ?: '-').'
                 </div>
-            ";
+            ';
         }
 
         // Datos del Proveedor (cuando el motivo es Compra 02 o viene en documentos relacionados)
@@ -750,7 +750,7 @@ class PdfGeneratorService
         if ($despatch->related_documents && is_array($despatch->related_documents)) {
             $docsList = [];
             foreach ($despatch->related_documents as $rd) {
-                $docNum = $rd['number'] ?? $rd['document_number'] ?? (($rd['series'] ?? '') . '-' . ($rd['correlative'] ?? ''));
+                $docNum = $rd['number'] ?? $rd['document_number'] ?? (($rd['series'] ?? '').'-'.($rd['correlative'] ?? ''));
                 $sName = $rd['supplier_name'] ?? '';
                 $sRuc = $rd['supplier_ruc'] ?? $rd['company_number'] ?? '';
                 if ($sName || $sRuc) {
@@ -759,7 +759,7 @@ class PdfGeneratorService
                 }
                 $suppInfo = '';
                 if ($sName || $sRuc) {
-                    $suppInfo = " — RUC N° {$sRuc}" . ($sName ? " ({$sName})" : '');
+                    $suppInfo = " — RUC N° {$sRuc}".($sName ? " ({$sName})" : '');
                 }
                 $typeLabel = $rd['type_name'] ?? match ((string) ($rd['type_code'] ?? '01')) {
                     '03' => 'Boleta',
@@ -774,15 +774,15 @@ class PdfGeneratorService
                 $relDocsHtml = "
                     <div class='section-box' style='margin-top: 8px;'>
                         <strong style='color: #0e7490;'>DOCUMENTOS RELACIONADOS:</strong><br>
-                        " . implode('<br>', $docsList) . "
+                        ".implode('<br>', $docsList).'
                     </div>
-                ";
+                ';
             }
         }
 
         $supplierHeaderHtml = '';
-        if (!empty($suppliersInfoList)) {
-            $supplierHeaderHtml = "<br><strong>DATOS DEL PROVEEDOR:</strong> " . implode(' / ', array_values($suppliersInfoList));
+        if (! empty($suppliersInfoList)) {
+            $supplierHeaderHtml = '<br><strong>DATOS DEL PROVEEDOR:</strong> '.implode(' / ', array_values($suppliersInfoList));
         }
 
         // Observaciones
@@ -790,14 +790,14 @@ class PdfGeneratorService
         if ($despatch->observations) {
             $obsHtml = "
                 <div class='section-box' style='margin-top: 8px;'>
-                    <strong style='color: #0e7490;'>OBSERVACIONES:</strong> " . htmlspecialchars($despatch->observations) . "
+                    <strong style='color: #0e7490;'>OBSERVACIONES:</strong> ".htmlspecialchars($despatch->observations).'
                 </div>
-            ";
+            ';
         }
 
         $guiaTitle = ($despatch->type_code === '31') ? 'GUÍA DE REMISIÓN ELECTRÓNICA TRANSPORTISTA' : 'GUÍA DE REMISIÓN ELECTRÓNICA REMITENTE';
 
-        $testBanner = !$despatch->is_production
+        $testBanner = ! $despatch->is_production
             ? "<div style='background-color: #fee2e2; border: 1px dashed #ef4444; color: #b91c1c; text-align: center; padding: 6px; font-weight: bold; font-size: 11px; margin-bottom: 12px; border-radius: 4px;'>GUÍA DE REMISIÓN DE PRUEBA / BETA — SIN VALOR TRIBUTARIO</div>"
             : '';
 
@@ -828,7 +828,7 @@ class PdfGeneratorService
             <table class='header-table'>
                 <tr>
                     <td style='width: 18%; vertical-align: middle; text-align: left;'>
-                        " . ($qrCodeDataUri ? "<img src='{$qrCodeDataUri}' style='width: 82px; height: 82px;'>" : '') . "
+                        ".($qrCodeDataUri ? "<img src='{$qrCodeDataUri}' style='width: 82px; height: 82px;'>" : '')."
                     </td>
                     <td style='width: 44%; vertical-align: middle; text-align: center; padding: 0 8px;'>
                         {$logoHtml}
@@ -851,9 +851,9 @@ class PdfGeneratorService
                     <tr>
                         <td style='width: 50%; vertical-align: top;'>
                             <strong>Fecha y hora de emisión:</strong> {$despatch->issue_date->format('d/m/Y')} {$despatch->issue_time}<br>
-                            " . ($despatch->delivery_date ? "<strong>Fecha de entrega de Bienes al transportista:</strong> {$despatch->delivery_date->format('d/m/Y')}<br>" : '') . "
+                            ".($despatch->delivery_date ? "<strong>Fecha de entrega de Bienes al transportista:</strong> {$despatch->delivery_date->format('d/m/Y')}<br>" : '')."
                             <strong>Fecha de inicio de Traslado:</strong> {$despatch->transfer_date->format('d/m/Y')}<br>
-                            <strong>Motivo de Traslado:</strong> {$reasonLabel} " . ($despatch->transfer_description ? "({$despatch->transfer_description})" : '') . "
+                            <strong>Motivo de Traslado:</strong> {$reasonLabel} ".($despatch->transfer_description ? "({$despatch->transfer_description})" : '')."
                         </td>
                         <td style='width: 50%; vertical-align: top;'>
                             <strong>Punto de Partida:</strong> {$despatch->origin_address} (Ubigeo: {$despatch->origin_ubigeo})<br>
@@ -898,12 +898,12 @@ class PdfGeneratorService
 
     private function resolveCompanyLogoDataUri(?string $logoPath): ?string
     {
-        if (!$logoPath) {
+        if (! $logoPath) {
             return null;
         }
         $trimmed = trim($logoPath);
         if (str_starts_with($trimmed, '<svg')) {
-            return 'data:image/svg+xml;base64,' . base64_encode($trimmed);
+            return 'data:image/svg+xml;base64,'.base64_encode($trimmed);
         }
         if (str_starts_with($trimmed, 'data:image/') || str_starts_with($trimmed, 'http://') || str_starts_with($trimmed, 'https://')) {
             return $trimmed;
@@ -914,17 +914,20 @@ class PdfGeneratorService
             if (Storage::disk($disk)->exists($trimmed)) {
                 $bytes = Storage::disk($disk)->get($trimmed);
                 $mime = Storage::disk($disk)->mimeType($trimmed) ?: 'image/png';
-                return 'data:' . $mime . ';base64,' . base64_encode((string) $bytes);
+
+                return 'data:'.$mime.';base64,'.base64_encode((string) $bytes);
             }
             if (Storage::disk('public')->exists($trimmed)) {
                 $bytes = Storage::disk('public')->get($trimmed);
                 $mime = Storage::disk('public')->mimeType($trimmed) ?: 'image/png';
-                return 'data:' . $mime . ';base64,' . base64_encode((string) $bytes);
+
+                return 'data:'.$mime.';base64,'.base64_encode((string) $bytes);
             }
             if (is_file($trimmed) && is_readable($trimmed)) {
                 $bytes = file_get_contents($trimmed);
                 $mime = mime_content_type($trimmed) ?: 'image/png';
-                return 'data:' . $mime . ';base64,' . base64_encode((string) $bytes);
+
+                return 'data:'.$mime.';base64,'.base64_encode((string) $bytes);
             }
         } catch (\Throwable) {
             return null;
@@ -955,7 +958,7 @@ class PdfGeneratorService
             $writer = new Writer($renderer);
             $svg = $writer->writeString($qrContent);
 
-            return 'data:image/svg+xml;base64,' . base64_encode($svg);
+            return 'data:image/svg+xml;base64,'.base64_encode($svg);
         } catch (\Throwable) {
             return null;
         }

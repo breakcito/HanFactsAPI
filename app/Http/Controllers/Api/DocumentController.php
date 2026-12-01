@@ -13,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DocumentController extends Controller
 {
@@ -39,7 +38,7 @@ class DocumentController extends Controller
         $user = $request->user();
         $query = Document::query()->with(['company', 'appliedAdvances']);
 
-        if (!$user->isSuperAdmin()) {
+        if (! $user->isSuperAdmin()) {
             $userCompanyIds = $user->companies()->pluck('id');
             $query->whereIn('company_id', $userCompanyIds);
         }
@@ -75,7 +74,7 @@ class DocumentController extends Controller
         }
 
         if ($request->has('is_test')) {
-            $query->where('is_production', !$request->boolean('is_test'));
+            $query->where('is_production', ! $request->boolean('is_test'));
         }
 
         if ($request->has('is_advance')) {
@@ -110,7 +109,7 @@ class DocumentController extends Controller
     {
         $document = $this->findDocument($identifier);
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $document->company->user_id !== $user->id, 403, 'No tiene autorización para consultar este comprobante.');
+        abort_if(! $user->isSuperAdmin() && $document->company->user_id !== $user->id, 403, 'No tiene autorización para consultar este comprobante.');
 
         $document->loadMissing(['company', 'items', 'appliedAdvances']);
         $baseUrl = rtrim(config('app.url', 'http://localhost'), '/');
@@ -131,7 +130,7 @@ class DocumentController extends Controller
                 'document_number' => $document->getDocumentNumber(),
                 'status' => $document->status,
                 'is_production' => (bool) $document->is_production,
-                'is_test' => !$document->is_production,
+                'is_test' => ! $document->is_production,
                 'is_advance' => (bool) $document->is_advance,
                 'advance_total' => (float) $document->advance_total,
                 'advance_balance' => (float) $document->advance_balance,
@@ -189,7 +188,7 @@ class DocumentController extends Controller
                     'xml' => "{$baseUrl}/api/v1/documents/{$document->id}/xml",
                     'cdr' => "{$baseUrl}/api/v1/documents/{$document->id}/cdr",
                     'pdf' => "{$baseUrl}/api/v1/documents/{$document->id}/pdf",
-                    'pdf_md5' => "{$baseUrl}/api/v1/documents/" . md5($document->id) . "/pdf",
+                    'pdf_md5' => "{$baseUrl}/api/v1/documents/".md5($document->id).'/pdf',
                     'void_xml' => "{$baseUrl}/api/v1/documents/{$document->id}/void-xml",
                     'void_cdr' => "{$baseUrl}/api/v1/documents/{$document->id}/void-cdr",
                 ],
@@ -208,7 +207,7 @@ class DocumentController extends Controller
 
         if ($identifier) {
             $document = $this->findDocument($identifier);
-            abort_if(!$user->isSuperAdmin() && $document->company->user_id !== $user->id, 403, 'No tiene autorización para anular este comprobante.');
+            abort_if(! $user->isSuperAdmin() && $document->company->user_id !== $user->id, 403, 'No tiene autorización para anular este comprobante.');
         } else {
             $query = Document::query()
                 ->where('company_id', $validated['company_id'])
@@ -216,14 +215,14 @@ class DocumentController extends Controller
                 ->where('series', strtoupper($validated['series']))
                 ->where('correlative', $validated['correlative']);
 
-            if (!$user->isSuperAdmin()) {
+            if (! $user->isSuperAdmin()) {
                 $userCompanyIds = $user->companies()->pluck('id');
                 $query->whereIn('company_id', $userCompanyIds);
             }
 
             $document = $query->first();
 
-            if (!$document) {
+            if (! $document) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'No se encontró el comprobante que se desea anular o no pertenece a sus empresas.',
@@ -279,6 +278,7 @@ class DocumentController extends Controller
         // 1. Priorizar lectura desde BD
         if ($document->xml_content) {
             $filename = "{$document->getSunatFileName()}.xml";
+
             return response($document->xml_content, 200, [
                 'Content-Type' => 'application/xml',
                 'Content-Disposition' => "attachment; filename=\"{$filename}\"",
@@ -359,7 +359,7 @@ class DocumentController extends Controller
         if ($document->void_xml_content) {
             return response($document->void_xml_content, 200, [
                 'Content-Type' => 'application/xml',
-                'Content-Disposition' => 'attachment; filename="VOID-' . $document->getSunatFileName() . '.xml"',
+                'Content-Disposition' => 'attachment; filename="VOID-'.$document->getSunatFileName().'.xml"',
             ]);
         }
 
@@ -370,7 +370,7 @@ class DocumentController extends Controller
 
             return response($xml, 200, [
                 'Content-Type' => 'application/xml',
-                'Content-Disposition' => 'attachment; filename="VOID-' . basename($document->void_xml_path) . '"',
+                'Content-Disposition' => 'attachment; filename="VOID-'.basename($document->void_xml_path).'"',
             ]);
         }
 
@@ -389,7 +389,7 @@ class DocumentController extends Controller
 
             return response($cdrZip, 200, [
                 'Content-Type' => 'application/zip',
-                'Content-Disposition' => 'attachment; filename="R-VOID-' . $document->getSunatFileName() . '.zip"',
+                'Content-Disposition' => 'attachment; filename="R-VOID-'.$document->getSunatFileName().'.zip"',
             ]);
         }
 
@@ -400,7 +400,7 @@ class DocumentController extends Controller
 
             return response($cdrZip, 200, [
                 'Content-Type' => 'application/zip',
-                'Content-Disposition' => 'attachment; filename="R-VOID-' . basename($document->void_cdr_path) . '"',
+                'Content-Disposition' => 'attachment; filename="R-VOID-'.basename($document->void_cdr_path).'"',
             ]);
         }
 
@@ -414,7 +414,7 @@ class DocumentController extends Controller
     {
         $document = $this->findDocument($identifier);
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $document->company->user_id !== $user->id, 403, 'No tiene autorización para reenviar este comprobante.');
+        abort_if(! $user->isSuperAdmin() && $document->company->user_id !== $user->id, 403, 'No tiene autorización para reenviar este comprobante.');
 
         if (in_array($document->status, ['accepted', 'voided'], true)) {
             return response()->json([
@@ -423,7 +423,7 @@ class DocumentController extends Controller
             ], 422);
         }
 
-        $onlySend = !empty($document->xml_content) && in_array($document->status, ['signed', 'waiting_sunat'], true);
+        $onlySend = ! empty($document->xml_content) && in_array($document->status, ['signed', 'waiting_sunat'], true);
         BackgroundDispatcher::dispatchDocument($document, $onlySend);
 
         return response()->json([

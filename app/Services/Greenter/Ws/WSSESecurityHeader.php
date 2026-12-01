@@ -34,7 +34,7 @@ class WSSESecurityHeader extends SoapHeader
                     null,
                     'UsernameToken',
                     self::WSS_NAMESPACE
-                )
+                ),
             ],
             SOAP_ENC_OBJECT
         );

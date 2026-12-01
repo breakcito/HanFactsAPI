@@ -67,7 +67,7 @@ class UserController extends Controller
         // Generate automatic permanent API key for POS/ERP integration
         $apiKey = ApiKey::create([
             'user_id' => $user->id,
-            'name' => 'API Key Inicial (' . $user->name . ')',
+            'name' => 'API Key Inicial ('.$user->name.')',
             'key' => ApiKey::generateKey(),
             'is_active' => true,
         ]);
@@ -80,7 +80,7 @@ class UserController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Usuario registrado exitosamente con API Key generada' . ($testCompany ? ' y empresa de prueba asociada.' : '.'),
+            'message' => 'Usuario registrado exitosamente con API Key generada'.($testCompany ? ' y empresa de prueba asociada.' : '.'),
             'data' => [
                 'user' => $user->loadCount('companies'),
                 'api_key' => $apiKey->key,
@@ -109,7 +109,7 @@ class UserController extends Controller
 
         // Prevent superadmin from deactivating or demoting themselves
         if ($user->id === $request->user()->id) {
-            if (isset($data['is_active']) && !$data['is_active']) {
+            if (isset($data['is_active']) && ! $data['is_active']) {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'No puedes desactivar tu propia cuenta de super usuario.',
@@ -123,7 +123,7 @@ class UserController extends Controller
             }
         }
 
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $data['password'] = Hash::make($data['password']);
         } else {
             unset($data['password']);
@@ -169,7 +169,7 @@ class UserController extends Controller
             'token_name' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $tokenName = $data['token_name'] ?? 'Api Token - ' . now()->toIso8601String();
+        $tokenName = $data['token_name'] ?? 'Api Token - '.now()->toIso8601String();
         $token = $user->createToken($tokenName);
 
         return response()->json([

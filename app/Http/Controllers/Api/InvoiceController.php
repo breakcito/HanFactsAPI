@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreInvoiceRequest;
-use App\Jobs\ProcessDocumentJob;
 use App\Models\AppliedAdvance;
 use App\Models\Company;
 use App\Models\Document;
@@ -21,8 +20,8 @@ class InvoiceController extends Controller
         $typeCode = $validated['type_code'] ?? $request->determineTypeCode();
 
         $company = Company::findOrFail($validated['company_id']);
-        $wantsTest = (bool) ($validated['is_test'] ?? $validated['test_mode'] ?? (isset($validated['is_production']) ? !$validated['is_production'] : false));
-        $isProduction = (bool) ($company->is_production && !$wantsTest);
+        $wantsTest = (bool) ($validated['is_test'] ?? $validated['test_mode'] ?? (isset($validated['is_production']) ? ! $validated['is_production'] : false));
+        $isProduction = (bool) ($company->is_production && ! $wantsTest);
 
         $totals = $validated['totals'];
         $client = $validated['client'];
@@ -48,7 +47,7 @@ class InvoiceController extends Controller
         $advanceTotal = $isAdvance ? $totalDoc : 0.00;
         $advanceBalance = $isAdvance ? $totalDoc : 0.00;
 
-        $hasDeductions = !empty($validated['applied_advances']);
+        $hasDeductions = ! empty($validated['applied_advances']);
 
         $document = DB::transaction(function () use (
             $validated,
@@ -126,7 +125,7 @@ class InvoiceController extends Controller
             }
 
             // Registrar anticipos aplicados y descontar saldo
-            if (!empty($validated['applied_advances'])) {
+            if (! empty($validated['applied_advances'])) {
                 foreach ($validated['applied_advances'] as $advItem) {
                     $amount = (float) $advItem['amount'];
                     $advanceDocId = $advItem['advance_document_id'] ?? null;
@@ -156,7 +155,7 @@ class InvoiceController extends Controller
             }
 
             // Si es Nota de Crédito por anulación (tipo 07, motivo 01), revertir anticipos aplicados en la factura original
-            if ($typeCode === '07' && !empty($validated['note']['code']) && $validated['note']['code'] === '01') {
+            if ($typeCode === '07' && ! empty($validated['note']['code']) && $validated['note']['code'] === '01') {
                 $affectedSeries = strtoupper($validated['note']['affected_series'] ?? '');
                 $affectedCorr = (int) ($validated['note']['affected_correlative'] ?? 0);
 
@@ -201,12 +200,12 @@ class InvoiceController extends Controller
                 'type_code' => $document->type_code,
                 'status' => 'pending',
                 'is_production' => (bool) $document->is_production,
-                'is_test' => !$document->is_production,
+                'is_test' => ! $document->is_production,
                 'is_advance' => (bool) $document->is_advance,
                 'advance_balance' => (float) $document->advance_balance,
                 'links' => [
                     'pdf' => "{$baseUrl}/api/v1/documents/{$document->id}/pdf",
-                    'pdf_md5' => "{$baseUrl}/api/v1/documents/" . md5($document->id) . "/pdf",
+                    'pdf_md5' => "{$baseUrl}/api/v1/documents/".md5($document->id).'/pdf',
                     'xml' => "{$baseUrl}/api/v1/documents/{$document->id}/xml",
                     'cdr' => "{$baseUrl}/api/v1/documents/{$document->id}/cdr",
                 ],

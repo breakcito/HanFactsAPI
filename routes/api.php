@@ -7,12 +7,12 @@ use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
-use App\Http\Controllers\Api\Auth\RegisterController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\DespatchController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\InvoiceController;
+use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Middleware\AuthenticateJwtOrApiKey;
@@ -57,7 +57,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('/companies/{company}/webhooks', [CompanyController::class, 'webhooks'])->name('companies.webhooks');
 
         // Purchase Documents (Comprobantes de Compra)
-        Route::apiResource('purchases', \App\Http\Controllers\Api\PurchaseController::class);
+        Route::apiResource('purchases', PurchaseController::class);
 
         // Electronic Documents (Invoices, Boletas, Notas de Crédito, Notas de Débito)
         Route::get('/documents', [DocumentController::class, 'index'])->name('documents.index');

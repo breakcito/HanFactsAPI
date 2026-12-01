@@ -28,8 +28,8 @@ class BackgroundDispatcher
             $candidates[] = preg_replace('/-?fpm$/', '', PHP_BINARY) ?: '';
         }
 
-        $candidates[] = dirname(PHP_BINARY) . DIRECTORY_SEPARATOR . 'php';
-        $candidates[] = PHP_BINDIR . DIRECTORY_SEPARATOR . 'php';
+        $candidates[] = dirname(PHP_BINARY).DIRECTORY_SEPARATOR.'php';
+        $candidates[] = PHP_BINDIR.DIRECTORY_SEPARATOR.'php';
 
         $whichPhp = trim((string) @shell_exec('command -v php 2>/dev/null'));
         if ($whichPhp !== '') {
@@ -37,7 +37,7 @@ class BackgroundDispatcher
         }
 
         foreach (array_unique(array_filter($candidates)) as $candidate) {
-            if (is_file($candidate) && is_executable($candidate) && !str_contains(basename($candidate), 'fpm')) {
+            if (is_file($candidate) && is_executable($candidate) && ! str_contains(basename($candidate), 'fpm')) {
                 return $candidate;
             }
         }
@@ -58,7 +58,7 @@ class BackgroundDispatcher
         }
 
         $command = $onlySend ? 'haniafacs:send-document' : 'haniafacs:process-document';
-        if (!self::spawnArtisanCommand($command, $document->id)) {
+        if (! self::spawnArtisanCommand($command, $document->id)) {
             Log::warning("BackgroundDispatcher: fallback a dispatchAfterResponse para {$command} {$document->id}");
             if ($onlySend) {
                 SendDocumentToSunatJob::dispatchAfterResponse($document);
@@ -81,7 +81,7 @@ class BackgroundDispatcher
         }
 
         $command = $onlySend ? 'haniafacs:send-despatch' : 'haniafacs:process-despatch';
-        if (!self::spawnArtisanCommand($command, $despatch->id)) {
+        if (! self::spawnArtisanCommand($command, $despatch->id)) {
             Log::warning("BackgroundDispatcher: fallback a dispatchAfterResponse para {$command} {$despatch->id}");
             if ($onlySend) {
                 SendDespatchToSunatJob::dispatchAfterResponse($despatch);
@@ -94,7 +94,7 @@ class BackgroundDispatcher
     private static function spawnArtisanCommand(string $command, string $id): bool
     {
         $phpCli = self::resolvePhpCliBinary();
-        if (!$phpCli) {
+        if (! $phpCli) {
             return false;
         }
 

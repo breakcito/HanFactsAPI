@@ -17,10 +17,10 @@ class StoreDespatchRequest extends FormRequest
         if ($this->has('related_documents') && is_array($this->input('related_documents'))) {
             $docs = $this->input('related_documents');
             foreach ($docs as &$doc) {
-                if (empty($doc['number']) && (!empty($doc['series']) || !empty($doc['correlative']))) {
-                    $doc['number'] = trim(($doc['series'] ?? '') . '-' . ($doc['correlative'] ?? ''));
+                if (empty($doc['number']) && (! empty($doc['series']) || ! empty($doc['correlative']))) {
+                    $doc['number'] = trim(($doc['series'] ?? '').'-'.($doc['correlative'] ?? ''));
                 }
-                if (empty($doc['type_code']) && !empty($doc['document_type'])) {
+                if (empty($doc['type_code']) && ! empty($doc['document_type'])) {
                     $doc['type_code'] = $doc['document_type'];
                 }
             }
@@ -40,7 +40,7 @@ class StoreDespatchRequest extends FormRequest
                 Rule::exists('companies', 'id')
                     ->whereNull('deleted_at')
                     ->where('is_active', true)
-                    ->when(!$this->user()?->isSuperAdmin(), function ($query) {
+                    ->when(! $this->user()?->isSuperAdmin(), function ($query) {
                         return $query->where('user_id', $this->user()?->id);
                     }),
             ],

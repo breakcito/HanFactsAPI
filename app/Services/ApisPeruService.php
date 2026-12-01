@@ -39,7 +39,7 @@ class ApisPeruService
                 ->timeout(10)
                 ->get($url);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 throw new RuntimeException("Error al consultar DNI ({$response->status()}): {$response->body()}");
             }
 
@@ -71,7 +71,7 @@ class ApisPeruService
                 ->timeout(10)
                 ->get($url);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 throw new RuntimeException("Error al consultar RUC ({$response->status()}): {$response->body()}");
             }
 

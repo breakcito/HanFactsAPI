@@ -19,7 +19,7 @@ class HandleCorsAndClientValidation
         $origin = $request->header('Origin');
 
         // 1. If CORS is disabled (e.g. testing in local): allow all origins
-        if (!$corsEnabled) {
+        if (! $corsEnabled) {
             if ($request->isMethod('OPTIONS')) {
                 return $this->buildPreflightResponse($origin ?: '*');
             }
@@ -31,7 +31,7 @@ class HandleCorsAndClientValidation
 
         // 2. If CORS is enabled (e.g. production):
         // If there is no Origin header (e.g. server-to-server curl, backend ERP, desktop POS)
-        if (!$origin) {
+        if (! $origin) {
             return $next($request);
         }
 
@@ -63,11 +63,11 @@ class HandleCorsAndClientValidation
         // Check if an API Key is provided
         $apiKeyString = $request->header('X-API-KEY') ?: $request->header('x-api-key');
         $bearerToken = $request->bearerToken();
-        if (!$apiKeyString && $bearerToken && str_starts_with($bearerToken, 'haniafacs_live_')) {
+        if (! $apiKeyString && $bearerToken && str_starts_with($bearerToken, 'haniafacs_live_')) {
             $apiKeyString = $bearerToken;
         }
 
-        if (!$apiKeyString) {
+        if (! $apiKeyString) {
             return response()->json([
                 'status' => 'error',
                 'message' => "Acceso denegado por CORS: El origen '{$origin}' no está autorizado. Para interactuar desde un origen externo debe enviar una API Key legítima en X-API-KEY o Authorization.",
@@ -81,9 +81,9 @@ class HandleCorsAndClientValidation
             ->with('user')
             ->first();
 
-        $isLegitKey = $apiKey && $apiKey->user && $apiKey->user->is_active && !$apiKey->user->trashed();
+        $isLegitKey = $apiKey && $apiKey->user && $apiKey->user->is_active && ! $apiKey->user->trashed();
 
-        if (!$isLegitKey) {
+        if (! $isLegitKey) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Acceso denegado: La API Key proporcionada es inválida, inactiva o fue revocada.',

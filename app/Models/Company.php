@@ -7,9 +7,8 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
-
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
@@ -111,7 +110,7 @@ class Company extends Model
 
     public function hasCustomMailConfig(): bool
     {
-        return !empty($this->mail_username) && !empty($this->mail_password);
+        return ! empty($this->mail_username) && ! empty($this->mail_password);
     }
 
     /**

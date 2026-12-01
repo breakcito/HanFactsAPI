@@ -14,7 +14,7 @@ class ApiKeyController extends Controller
         $user = $request->user();
         $query = ApiKey::query()->with('user:id,name,email');
 
-        if (!$user->isSuperAdmin()) {
+        if (! $user->isSuperAdmin()) {
             $query->where('user_id', $user->id);
         } else {
             if ($request->filled('user_id')) {
@@ -44,7 +44,7 @@ class ApiKeyController extends Controller
             'user_id' => ['nullable', 'exists:users,id'],
         ]);
 
-        $ownerId = ($user->isSuperAdmin() && !empty($data['user_id']))
+        $ownerId = ($user->isSuperAdmin() && ! empty($data['user_id']))
             ? (int) $data['user_id']
             : $user->id;
 
@@ -67,7 +67,7 @@ class ApiKeyController extends Controller
     public function update(Request $request, ApiKey $apiKey): JsonResponse
     {
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $apiKey->user_id !== $user->id, 403, 'No tiene autorización para modificar esta API Key.');
+        abort_if(! $user->isSuperAdmin() && $apiKey->user_id !== $user->id, 403, 'No tiene autorización para modificar esta API Key.');
 
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
@@ -86,7 +86,7 @@ class ApiKeyController extends Controller
     public function regenerate(Request $request, ApiKey $apiKey): JsonResponse
     {
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $apiKey->user_id !== $user->id, 403, 'No tiene autorización para regenerar esta API Key.');
+        abort_if(! $user->isSuperAdmin() && $apiKey->user_id !== $user->id, 403, 'No tiene autorización para regenerar esta API Key.');
 
         $newKey = ApiKey::generateKey('haniafacs_live_');
         $apiKey->update([
@@ -104,7 +104,7 @@ class ApiKeyController extends Controller
     public function destroy(Request $request, ApiKey $apiKey): JsonResponse
     {
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $apiKey->user_id !== $user->id, 403, 'No tiene autorización para eliminar esta API Key.');
+        abort_if(! $user->isSuperAdmin() && $apiKey->user_id !== $user->id, 403, 'No tiene autorización para eliminar esta API Key.');
 
         // Logical / Soft delete only
         $apiKey->delete();

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDespatchRequest;
-use App\Jobs\ProcessDespatchJob;
 use App\Jobs\SendWebhookJob;
 use App\Models\Company;
 use App\Models\Despatch;
@@ -15,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DespatchController extends Controller
 {
@@ -41,7 +39,7 @@ class DespatchController extends Controller
         $user = $request->user();
         $query = Despatch::query()->with('company');
 
-        if (!$user->isSuperAdmin()) {
+        if (! $user->isSuperAdmin()) {
             $userCompanyIds = $user->companies()->pluck('id');
             $query->whereIn('company_id', $userCompanyIds);
         }
@@ -73,7 +71,7 @@ class DespatchController extends Controller
         }
 
         if ($request->has('is_test')) {
-            $query->where('is_production', !$request->boolean('is_test'));
+            $query->where('is_production', ! $request->boolean('is_test'));
         }
 
         if ($request->filled('date_from')) {
@@ -97,8 +95,8 @@ class DespatchController extends Controller
         $validated = $request->validated();
         $series = strtoupper($validated['series']);
         $company = Company::findOrFail($validated['company_id']);
-        $wantsTest = (bool) ($validated['is_test'] ?? $validated['test_mode'] ?? (isset($validated['is_production']) ? !$validated['is_production'] : false));
-        $isProduction = (bool) ($company->is_production && !$wantsTest);
+        $wantsTest = (bool) ($validated['is_test'] ?? $validated['test_mode'] ?? (isset($validated['is_production']) ? ! $validated['is_production'] : false));
+        $isProduction = (bool) ($company->is_production && ! $wantsTest);
 
         $recipient = $validated['recipient'];
         $origin = $validated['origin'];
@@ -125,8 +123,8 @@ class DespatchController extends Controller
 
         $isReferentialWeight = (bool) ($validated['is_referential_weight'] ?? false);
         $observations = $validated['observations'] ?? null;
-        if ($isReferentialWeight && (!$observations || !str_contains(strtoupper($observations), 'REFERENCIAL'))) {
-            $observations = $observations ? ($observations . " - EL PESO ES REFERENCIAL") : "EL PESO ES REFERENCIAL";
+        if ($isReferentialWeight && (! $observations || ! str_contains(strtoupper($observations), 'REFERENCIAL'))) {
+            $observations = $observations ? ($observations.' - EL PESO ES REFERENCIAL') : 'EL PESO ES REFERENCIAL';
         }
 
         $vehicleCert = $validated['vehicle_certificate'] ?? ($vehicle['certificate'] ?? null);
@@ -218,10 +216,10 @@ class DespatchController extends Controller
                 'type_code' => $despatch->type_code,
                 'status' => 'pending',
                 'is_production' => (bool) $despatch->is_production,
-                'is_test' => !$despatch->is_production,
+                'is_test' => ! $despatch->is_production,
                 'links' => [
                     'pdf' => "{$baseUrl}/api/v1/despatches/{$despatch->id}/pdf",
-                    'pdf_md5' => "{$baseUrl}/api/v1/despatches/" . md5($despatch->id) . "/pdf",
+                    'pdf_md5' => "{$baseUrl}/api/v1/despatches/".md5($despatch->id).'/pdf',
                     'xml' => "{$baseUrl}/api/v1/despatches/{$despatch->id}/xml",
                     'cdr' => "{$baseUrl}/api/v1/despatches/{$despatch->id}/cdr",
                 ],
@@ -233,7 +231,7 @@ class DespatchController extends Controller
     {
         $despatch = $this->findDespatch($identifier);
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $despatch->company->user_id !== $user->id, 403, 'No tiene autorización para consultar esta guía de remisión.');
+        abort_if(! $user->isSuperAdmin() && $despatch->company->user_id !== $user->id, 403, 'No tiene autorización para consultar esta guía de remisión.');
 
         $despatch->loadMissing(['company', 'items']);
         $baseUrl = rtrim(config('app.url', 'http://localhost'), '/');
@@ -252,7 +250,7 @@ class DespatchController extends Controller
                 'document_number' => $despatch->getDocumentNumber(),
                 'status' => $despatch->status,
                 'is_production' => (bool) $despatch->is_production,
-                'is_test' => !$despatch->is_production,
+                'is_test' => ! $despatch->is_production,
                 'issue_date' => $despatch->issue_date->toDateString(),
                 'issue_time' => $despatch->issue_time,
                 'transfer_date' => $despatch->transfer_date->toDateString(),
@@ -309,7 +307,7 @@ class DespatchController extends Controller
                     'xml' => "{$baseUrl}/api/v1/despatches/{$despatch->id}/xml",
                     'cdr' => "{$baseUrl}/api/v1/despatches/{$despatch->id}/cdr",
                     'pdf' => "{$baseUrl}/api/v1/despatches/{$despatch->id}/pdf",
-                    'pdf_md5' => "{$baseUrl}/api/v1/despatches/" . md5($despatch->id) . "/pdf",
+                    'pdf_md5' => "{$baseUrl}/api/v1/despatches/".md5($despatch->id).'/pdf',
                 ],
                 'items' => $despatch->items,
             ],
@@ -320,7 +318,7 @@ class DespatchController extends Controller
     {
         $despatch = $this->findDespatch($identifier);
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $despatch->company->user_id !== $user->id, 403, 'No tiene autorización para anular esta guía de remisión.');
+        abort_if(! $user->isSuperAdmin() && $despatch->company->user_id !== $user->id, 403, 'No tiene autorización para anular esta guía de remisión.');
 
         $request->validate([
             'reason' => ['required', 'string', 'min:3', 'max:250'],
@@ -369,6 +367,7 @@ class DespatchController extends Controller
 
         if ($despatch->xml_content) {
             $filename = "{$despatch->getSunatFileName()}.xml";
+
             return response($despatch->xml_content, 200, [
                 'Content-Type' => 'application/xml',
                 'Content-Disposition' => "attachment; filename=\"{$filename}\"",
@@ -442,7 +441,7 @@ class DespatchController extends Controller
     {
         $despatch = $this->findDespatch($identifier);
         $user = $request->user();
-        abort_if(!$user->isSuperAdmin() && $despatch->company->user_id !== $user->id, 403, 'No tiene autorización para reenviar esta guía.');
+        abort_if(! $user->isSuperAdmin() && $despatch->company->user_id !== $user->id, 403, 'No tiene autorización para reenviar esta guía.');
 
         if (in_array($despatch->status, ['accepted', 'voided'], true)) {
             return response()->json([
@@ -451,7 +450,7 @@ class DespatchController extends Controller
             ], 422);
         }
 
-        $onlySend = !empty($despatch->xml_content) && in_array($despatch->status, ['signed', 'waiting_sunat'], true);
+        $onlySend = ! empty($despatch->xml_content) && in_array($despatch->status, ['signed', 'waiting_sunat'], true);
         BackgroundDispatcher::dispatchDespatch($despatch, $onlySend);
 
         return response()->json([

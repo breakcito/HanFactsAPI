@@ -27,7 +27,7 @@ class VoidDocumentRequest extends FormRequest
                 Rule::exists('companies', 'id')
                     ->whereNull('deleted_at')
                     ->where('is_active', true)
-                    ->when(!$this->user()?->isSuperAdmin(), function ($query) {
+                    ->when(! $this->user()?->isSuperAdmin(), function ($query) {
                         return $query->where('user_id', $this->user()?->id);
                     }),
             ],

@@ -19,8 +19,7 @@ class InvoiceMail extends Mailable
     public function __construct(
         public Document $document,
         public bool $useFacturadorSender = false
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {
@@ -32,7 +31,7 @@ class InvoiceMail extends Mailable
         $subject = $company->email_template_settings['subject']
             ?? "Comprobante Electrónico {$this->document->series}-{$this->document->correlative} - {$businessName}";
 
-        if (!$this->useFacturadorSender && $company->hasCustomMailConfig()) {
+        if (! $this->useFacturadorSender && $company->hasCustomMailConfig()) {
             $fromAddress = $company->mail_from_address
                 ?: ($company->mail_username ?: config('mail.from.address'));
             $fromName = $company->mail_from_name
@@ -50,7 +49,7 @@ class InvoiceMail extends Mailable
 
             // Los clientes deben responder a la empresa emisora
             $replyAddress = $company->mail_from_address
-                ?: ($company->mail_username ?: (!empty($company->company_copy_emails[0]) ? $company->company_copy_emails[0] : $fromAddress));
+                ?: ($company->mail_username ?: (! empty($company->company_copy_emails[0]) ? $company->company_copy_emails[0] : $fromAddress));
 
             $replyTo = [new Address($replyAddress, $fromName)];
         }
@@ -77,15 +76,15 @@ class InvoiceMail extends Mailable
         $attachments = [];
         $baseName = $this->document->getSunatFileName();
 
-        if (!empty($this->document->xml_content)) {
+        if (! empty($this->document->xml_content)) {
             $attachments[] = Attachment::fromData(
-                fn() => $this->document->xml_content,
+                fn () => $this->document->xml_content,
                 "{$baseName}.xml"
             )->withMime('application/xml');
         }
 
         $attachments[] = Attachment::fromData(
-            fn() => app(PdfGeneratorService::class)->renderPdfBytes($this->document),
+            fn () => app(PdfGeneratorService::class)->renderPdfBytes($this->document),
             "{$baseName}.pdf"
         )->withMime('application/pdf');
 
