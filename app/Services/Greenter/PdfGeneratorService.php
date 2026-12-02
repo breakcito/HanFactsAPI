@@ -180,7 +180,7 @@ class PdfGeneratorService
             if (! empty($det['amount_usd']) && strtoupper((string) $document->currency) === 'USD') {
                 $detUsdFmt = number_format((float) $det['amount_usd'], 2);
                 $tcHtml = ! empty($det['exchange_rate']) ? ' (TC: '.number_format((float) $det['exchange_rate'], 3).')' : '';
-                $usdRefHtml = " <span style='color: #64748b; font-size: 9px;'>(Ref. USD {$detUsdFmt}{$tcHtml})</span>";
+                $usdRefHtml = " <span style='color: #64748b; font-size: 9px;'>{$tcHtml}</span>";
             }
             $detractionHtml = "
                 <div style='margin-top: 10px; background-color: #fffbeb; border: 1px solid #f59e0b; border-left: 4px solid #c98a1a; border-radius: 4px; padding: 7px 10px; font-size: 10px;'>
@@ -233,7 +233,7 @@ class PdfGeneratorService
                 foreach ($pie['cuentas_bancarias'] as $b) {
                     $banco = htmlspecialchars($b['banco'] ?? $b['bank_name'] ?? '');
                     $cuenta = htmlspecialchars($b['numero_cuenta'] ?? $b['account_number'] ?? '');
-                    $cci = htmlspecialchars($b['cci'] ?? '');
+                    $cci = htmlspecialchars($b['cci'] ?? '-');
                     $moneda = htmlspecialchars($b['moneda'] ?? $b['currency'] ?? 'PEN');
                     $logoHtml = $this->renderBankLogoHtml($b['logo'] ?? null);
                     $bankRows .= "
