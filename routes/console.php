@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('documents:retry-waiting')->everyMinute();
 Schedule::command('documents:check-void-tickets')->everyMinute();
+Schedule::command('webhooks:retry-failed')->everyMinute();
 
 Artisan::command('haniafacs:process-document {id}', function (string $id) {
     $doc = Document::find($id);

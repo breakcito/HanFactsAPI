@@ -19,7 +19,8 @@ class SendWebhookJob implements ShouldQueue
 
     public function __construct(
         public Document|Despatch $document,
-        public string $event
+        public string $event,
+        public ?string $deliveryId = null
     ) {
         $this->onQueue('webhooks');
     }
@@ -30,6 +31,14 @@ class SendWebhookJob implements ShouldQueue
         $company = $this->document->company;
 
         if (empty($company->webhook_url)) {
+            if ($this->deliveryId) {
+                WebhookDelivery::whereKey($this->deliveryId)->update([
+                    'status' => 'failed',
+                    'response_code' => 0,
+                    'response_body' => 'La empresa no tiene webhook_url configurado.',
+                ]);
+            }
+
             return;
         }
 
@@ -64,15 +73,24 @@ class SendWebhookJob implements ShouldQueue
         $secret = $company->webhook_secret ?? '';
         $signature = 'sha256='.hash_hmac('sha256', $bodyRaw ?: '', $secret);
 
-        $delivery = WebhookDelivery::create([
-            'company_id' => $company->id,
-            'document_id' => $isDespatch ? null : $this->document->id,
-            'despatch_id' => $isDespatch ? $this->document->id : null,
-            'event' => $this->event,
-            'payload' => $payload,
-            'status' => 'pending',
-            'attempts' => 1,
-        ]);
+        $delivery = $this->deliveryId ? WebhookDelivery::find($this->deliveryId) : null;
+
+        if ($delivery) {
+            $delivery->update([
+                'payload' => $payload,
+                'status' => 'pending',
+            ]);
+        } else {
+            $delivery = WebhookDelivery::create([
+                'company_id' => $company->id,
+                'document_id' => $isDespatch ? null : $this->document->id,
+                'despatch_id' => $isDespatch ? $this->document->id : null,
+                'event' => $this->event,
+                'payload' => $payload,
+                'status' => 'pending',
+                'attempts' => 1,
+            ]);
+        }
 
         try {
             $response = Http::withHeaders([

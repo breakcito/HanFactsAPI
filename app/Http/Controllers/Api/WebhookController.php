@@ -25,7 +25,12 @@ class WebhookController extends Controller
             ], 404);
         }
 
-        SendWebhookJob::dispatch($target, $webhook->event)->onQueue('webhooks');
+        $webhook->update([
+            'status' => 'pending',
+            'attempts' => $webhook->attempts + 1,
+        ]);
+
+        SendWebhookJob::dispatch($target, $webhook->event, $webhook->id)->onQueue('webhooks');
 
         return response()->json([
             'status' => 'success',
