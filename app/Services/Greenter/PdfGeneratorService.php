@@ -301,8 +301,18 @@ class PdfGeneratorService
             + (float) ($document->total_exportation ?? 0);
 
         $subTotalVentasFmt = number_format($grossItemsTaxable, 2);
+        $valorVentaFmt = number_format($valorVenta, 2);
         $advBase = $totalAdvancesAmount > 0 ? round($totalAdvancesAmount / 1.18, 2) : 0.00;
         $formattedAdvBase = number_format($advBase, 2);
+
+        $valorVentaRow = $subTotalVentasFmt !== $valorVentaFmt
+            ? "
+                <tr>
+                    <td>Valor Venta:</td>
+                    <td class='text-right'>{$document->currency} {$valorVentaFmt}</td>
+                </tr>
+            "
+            : '';
 
         $anticiposTotalesRow = $totalAdvancesAmount > 0
             ? "
@@ -434,11 +444,8 @@ class PdfGeneratorService
                                 <td class='text-right'>{$document->currency} {$subTotalVentasFmt}</td>
                             </tr>
                             {$anticiposTotalesRow}
-                            <tr>
-                                <td>Valor Venta:</td>
-                                <td class='text-right'>{$document->currency} ".number_format($valorVenta, 2).'</td>
-                            </tr>
-                            '.((float) ($document->total_exportation ?? 0) > 0 ? "
+                            {$valorVentaRow}
+                            ".((float) ($document->total_exportation ?? 0) > 0 ? "
                             <tr>
                                 <td>Op. Exportación:</td>
                                 <td class='text-right'>{$document->currency} ".number_format((float) $document->total_exportation, 2).'</td>
