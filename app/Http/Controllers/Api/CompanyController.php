@@ -97,6 +97,18 @@ class CompanyController extends Controller
 
         unset($data['certificate']);
 
+        if (array_key_exists('use_custom_smtp', $data)) {
+            $settings = is_array($data['email_template_settings'] ?? null) ? $data['email_template_settings'] : [];
+            $settings['use_custom_smtp'] = (bool) $data['use_custom_smtp'];
+            $data['email_template_settings'] = $settings;
+            unset($data['use_custom_smtp']);
+        }
+
+        $data['sol_user'] = (string) ($data['sol_user'] ?? '');
+        $data['sol_pass'] = (string) ($data['sol_pass'] ?? '');
+        $data['certificate_path'] = (string) ($data['certificate_path'] ?? '');
+        $data['certificate_pass'] = (string) ($data['certificate_pass'] ?? '');
+
         $company = Company::create($data);
 
         return response()->json([
@@ -111,9 +123,18 @@ class CompanyController extends Controller
         $user = $request->user();
         abort_if(! $user->isSuperAdmin() && $company->user_id !== $user->id, 403, 'No tiene autorización para acceder a esta empresa.');
 
+        $company->load(['user:id,name,email'])->loadCount(['documents', 'webhookDeliveries']);
+        $company->makeVisible([
+            'sol_pass',
+            'client_secret',
+            'certificate_pass',
+            'webhook_secret',
+            'mail_password',
+        ]);
+
         return response()->json([
             'status' => 'success',
-            'data' => $company->load(['user:id,name,email'])->loadCount(['documents', 'webhookDeliveries']),
+            'data' => $company,
         ]);
     }
 
@@ -137,6 +158,15 @@ class CompanyController extends Controller
         }
 
         unset($data['certificate']);
+
+        if (array_key_exists('use_custom_smtp', $data)) {
+            $settings = is_array($data['email_template_settings'] ?? null)
+                ? $data['email_template_settings']
+                : (is_array($company->email_template_settings) ? $company->email_template_settings : []);
+            $settings['use_custom_smtp'] = (bool) $data['use_custom_smtp'];
+            $data['email_template_settings'] = $settings;
+            unset($data['use_custom_smtp']);
+        }
 
         $company->update($data);
 

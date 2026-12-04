@@ -42,6 +42,7 @@ class UpdateCompanyRequest extends FormRequest
             'company_copy_emails.*' => ['email'],
             'send_to_client_email' => ['nullable', 'boolean'],
             'email_template_settings' => ['nullable', 'array'],
+            'use_custom_smtp' => ['nullable', 'boolean'],
             'mail_host' => ['nullable', 'string', 'max:100'],
             'mail_port' => ['nullable', 'integer', 'between:1,65535'],
             'mail_username' => ['nullable', 'string', 'max:255'],

@@ -108,9 +108,30 @@ class Company extends Model
         ];
     }
 
+    /**
+     * @var list<string>
+     */
+    protected $appends = [
+        'use_custom_smtp',
+        'is_credentials_complete',
+    ];
+
+    public function getUseCustomSmtpAttribute(): bool
+    {
+        return (bool) ($this->email_template_settings['use_custom_smtp'] ?? false);
+    }
+
+    public function getIsCredentialsCompleteAttribute(): bool
+    {
+        return ! empty(trim((string) $this->sol_user))
+            && ! empty(trim((string) $this->sol_pass))
+            && ! empty(trim((string) $this->certificate_path))
+            && ! empty(trim((string) $this->certificate_pass));
+    }
+
     public function hasCustomMailConfig(): bool
     {
-        return ! empty($this->mail_username) && ! empty($this->mail_password);
+        return $this->use_custom_smtp && ! empty($this->mail_username) && ! empty($this->mail_password);
     }
 
     /**
