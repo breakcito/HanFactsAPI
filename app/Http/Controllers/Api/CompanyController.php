@@ -91,7 +91,7 @@ class CompanyController extends Controller
             $file = $request->file('certificate');
             $extension = $file->getClientOriginalExtension() ?: 'pem';
             $filename = "cert.{$extension}";
-            $path = $file->storeAs("tenants/{$data['ruc']}/certificates", $filename, config('haniafacs.storage_disk', 'local'));
+            $path = $file->storeAs("tenants/{$data['ruc']}/certificates", $filename, config('factos.storage_disk', 'local'));
             $data['certificate_path'] = $path;
         }
 
@@ -153,7 +153,7 @@ class CompanyController extends Controller
             $file = $request->file('certificate');
             $extension = $file->getClientOriginalExtension() ?: 'pem';
             $filename = "cert.{$extension}";
-            $path = $file->storeAs("tenants/{$company->ruc}/certificates", $filename, config('haniafacs.storage_disk', 'local'));
+            $path = $file->storeAs("tenants/{$company->ruc}/certificates", $filename, config('factos.storage_disk', 'local'));
             $data['certificate_path'] = $path;
         }
 

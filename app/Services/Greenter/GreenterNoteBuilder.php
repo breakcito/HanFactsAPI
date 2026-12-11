@@ -10,6 +10,7 @@ use Greenter\Model\Client\Client as GreenterClient;
 use Greenter\Model\Company\Address as GreenterAddress;
 use Greenter\Model\Company\Company as GreenterCompany;
 use Greenter\Model\Sale\Cuota;
+use Greenter\Model\Sale\DetailAttribute;
 use Greenter\Model\Sale\Document as GreenterDocRel;
 use Greenter\Model\Sale\FormaPagos\FormaPagoCredito;
 use Greenter\Model\Sale\Legend;
@@ -43,8 +44,26 @@ class GreenterNoteBuilder
                     ->setCodLocal($establishmentCode)
             );
 
+        $extraFields = is_array($document->extra_fields) ? $document->extra_fields : [];
+        $clientUbigeo = $document->getAttribute('client_ubigeo') ?? $extraFields['client_ubigeo'] ?? null;
+        $clientDepartment = $document->getAttribute('client_department') ?? $extraFields['client_department'] ?? null;
+        $clientProvince = $document->getAttribute('client_province') ?? $extraFields['client_province'] ?? null;
+        $clientDistrict = $document->getAttribute('client_district') ?? $extraFields['client_district'] ?? null;
+
         $clientAddress = (new GreenterAddress)
             ->setDireccion($document->client_address ?: '-');
+        if (! empty($clientUbigeo)) {
+            $clientAddress->setUbigueo((string) $clientUbigeo);
+        }
+        if (! empty($clientDepartment)) {
+            $clientAddress->setDepartamento((string) $clientDepartment);
+        }
+        if (! empty($clientProvince)) {
+            $clientAddress->setProvincia((string) $clientProvince);
+        }
+        if (! empty($clientDistrict)) {
+            $clientAddress->setDistrito((string) $clientDistrict);
+        }
 
         $greenterClient = (new GreenterClient)
             ->setTipoDoc($document->client_doc_type)
@@ -124,26 +143,34 @@ class GreenterNoteBuilder
             $note->setCuotas($cuotas);
         }
 
-        // Documento relacionado: Nueva Factura Electrónica en NC Motivo 02 (Anulación por error en el RUC)
+        // Documento relacionado: Nueva Factura Electrónica en NC Motivo 02 (Anulación por error en el RUC) y relacionados
         $relDocs = [];
+        $guias = [];
         if (! empty($noteData['new_invoice_number'])) {
             $relDocs[] = (new GreenterDocRel)
                 ->setTipoDoc($affectedType)
                 ->setNroDoc(trim((string) $noteData['new_invoice_number']));
         }
-        if (! empty($relDocs)) {
-            $note->setRelDocs($relDocs);
-        }
 
         // Guías y Documentos Relacionados
         if (! empty($document->related_documents)) {
-            $guias = [];
             foreach ($document->related_documents as $rel) {
-                $guias[] = (new GreenterDocRel)
-                    ->setTipoDoc($rel['type_code'] ?? '09')
+                $relType = (string) ($rel['type_code'] ?? '09');
+                $docRel = (new GreenterDocRel)
+                    ->setTipoDoc($relType)
                     ->setNroDoc($rel['number']);
+                if (in_array($relType, ['09', '31'], true)) {
+                    $guias[] = $docRel;
+                } else {
+                    $relDocs[] = $docRel;
+                }
             }
+        }
+        if (! empty($guias)) {
             $note->setGuias($guias);
+        }
+        if (! empty($relDocs)) {
+            $note->setRelDocs($relDocs);
         }
 
         // Items
@@ -164,9 +191,11 @@ class GreenterNoteBuilder
             $isExport = ($igvType === '40');
 
             $description = $item->description;
-            if (($noteData['code'] ?? '') === '03' && (! empty($noteData['dice']) || ! empty($noteData['debe_decir']))) {
-                $dicePart = ! empty($noteData['dice']) ? 'DICE: '.trim($noteData['dice']) : '';
-                $debePart = ! empty($noteData['debe_decir']) ? 'DEBE DECIR: '.trim($noteData['debe_decir']) : '';
+            $diceTrimmed = trim((string) ($noteData['dice'] ?? ''));
+            $debeTrimmed = trim((string) ($noteData['debe_decir'] ?? ''));
+            if (($noteData['code'] ?? '') === '03' && ($diceTrimmed !== '' || $debeTrimmed !== '')) {
+                $dicePart = $diceTrimmed !== '' ? 'DICE: '.$diceTrimmed : '';
+                $debePart = $debeTrimmed !== '' ? 'DEBE DECIR: '.$debeTrimmed : '';
                 $description = trim("{$dicePart} {$debePart}");
             }
 
@@ -177,54 +206,86 @@ class GreenterNoteBuilder
                 ->setCantidad($qty)
                 ->setTipAfeIgv($igvType);
 
+            $lineTotalImpuestos = 0.00;
+
             if ($isGratuita) {
                 $hasGratuitas = true;
                 $refVal = $unitVal > 0 ? $unitVal : $unitPrice;
+                $baseIgv = $qty * $refVal;
                 $detail->setMtoValorUnitario(0.00)
                     ->setMtoPrecioUnitario(0.00)
                     ->setMtoValorGratuito($refVal)
                     ->setMtoValorVenta(0.00);
 
                 if ($isGravadaGratuita) {
-                    $baseIgv = $qty * $refVal;
                     $calcIgv = $igvAmount > 0 ? $igvAmount : round($baseIgv * 0.18, 2);
                     $detail->setPorcentajeIgv(18.00)
                         ->setMtoBaseIgv($baseIgv)
-                        ->setIgv($calcIgv)
-                        ->setTotalImpuestos($calcIgv);
+                        ->setIgv($calcIgv);
+                    $lineTotalImpuestos = $calcIgv;
                     $mtoIGVGratuitas += $calcIgv;
                 } else {
                     $detail->setPorcentajeIgv(0.00)
-                        ->setMtoBaseIgv(0.00)
-                        ->setIgv(0.00)
-                        ->setTotalImpuestos(0.00);
+                        ->setMtoBaseIgv($baseIgv)
+                        ->setIgv(0.00);
                 }
             } elseif ($isExport) {
+                $lineVal = $qty * $unitVal;
                 $detail->setMtoValorUnitario($unitVal)
                     ->setMtoPrecioUnitario($unitPrice)
                     ->setPorcentajeIgv(0.00)
-                    ->setMtoBaseIgv(0.00)
+                    ->setMtoBaseIgv($lineVal)
                     ->setIgv(0.00)
-                    ->setTotalImpuestos(0.00)
-                    ->setMtoValorVenta($qty * $unitVal);
+                    ->setMtoValorVenta($lineVal);
             } else {
-                $baseIgv = $isGravado ? ($qty * $unitVal) : 0.00;
+                $lineVal = $qty * $unitVal;
                 $porcentajeIgv = $isGravado ? 18.00 : 0.00;
 
                 $detail->setMtoValorUnitario($unitVal)
                     ->setMtoPrecioUnitario($unitPrice)
                     ->setPorcentajeIgv($porcentajeIgv)
-                    ->setMtoBaseIgv($baseIgv)
+                    ->setMtoBaseIgv($lineVal)
                     ->setIgv($igvAmount)
-                    ->setTotalImpuestos($igvAmount)
-                    ->setMtoValorVenta($qty * $unitVal);
+                    ->setMtoValorVenta($lineVal);
+                $lineTotalImpuestos = $igvAmount;
             }
 
             if (! empty($item->attributes['icbper']) || ! empty($item->attributes['icbper_amount'])) {
                 $factor = (float) ($item->attributes['factor_icbper'] ?? 0.50);
                 $itemIcbper = (float) ($item->attributes['icbper_amount'] ?? ($qty * $factor));
-                $detail->setIcbper($itemIcbper)
-                    ->setFactorIcbper($factor);
+                if ($itemIcbper > 0) {
+                    $detail->setIcbper($itemIcbper)
+                        ->setFactorIcbper($factor);
+                    $lineTotalImpuestos += $itemIcbper;
+                }
+            }
+
+            $detail->setTotalImpuestos($lineTotalImpuestos);
+
+            $itemAttributes = [];
+            if (! empty($item->attributes['code']) && ! empty($item->attributes['name'])) {
+                $itemAttributes[] = (new DetailAttribute)
+                    ->setCode((string) $item->attributes['code'])
+                    ->setName((string) $item->attributes['name'])
+                    ->setValue(isset($item->attributes['value']) ? (string) $item->attributes['value'] : null);
+            }
+            if (! empty($document->plate_number)) {
+                $hasPlateAttr = false;
+                foreach ($itemAttributes as $attr) {
+                    if (in_array($attr->getCode(), ['7000', '5010'], true)) {
+                        $hasPlateAttr = true;
+                        break;
+                    }
+                }
+                if (! $hasPlateAttr) {
+                    $itemAttributes[] = (new DetailAttribute)
+                        ->setCode('7000')
+                        ->setName('Gastos Art. 37 Renta: Número de Placa')
+                        ->setValue(trim((string) $document->plate_number));
+                }
+            }
+            if (! empty($itemAttributes)) {
+                $detail->setAtributos($itemAttributes);
             }
 
             $details[] = $detail;
@@ -246,6 +307,20 @@ class GreenterNoteBuilder
             $legends[] = (new Legend)
                 ->setCode('1002')
                 ->setValue('TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE');
+        }
+
+        if (! empty($document->detraction)) {
+            $detrService = (string) ($document->detraction['service_code'] ?? '');
+            $opType = (string) ($document->operation_type ?? '');
+            $detrLegend = match (true) {
+                $opType === '1004' || $detrService === '027' => 'Operación sujeta a detracción - Servicio de Transporte de Carga',
+                $opType === '1002' || $detrService === '004' => 'Operación sujeta a detracción - Recursos Hidrobiológicos',
+                $opType === '1003' || $detrService === '026' || $detrService === '028' => 'Operación sujeta a detracción - Servicio de Transporte de Personas',
+                default => 'Operación sujeta a detracción',
+            };
+            $legends[] = (new Legend)
+                ->setCode('2006')
+                ->setValue($detrLegend);
         }
 
         $note->setLegends($legends);

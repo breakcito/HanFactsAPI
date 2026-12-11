@@ -32,10 +32,10 @@ class SystemSettingController extends Controller
         ];
 
         $apisPeruConfig = [
-            'api_key_dni_ruc' => $settings['api_key_dni_ruc']->value ?? (config('haniafacs.apisperu.token_dni_ruc') ?? ''),
-            'api_key_tc' => $settings['api_key_tc']->value ?? (config('haniafacs.apisperu.token_exchange_rate') ?? ''),
-            'dni_ruc_url' => $settings['dni_ruc_url']->value ?? config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'),
-            'exchange_rate_url' => $settings['exchange_rate_url']->value ?? config('haniafacs.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'),
+            'api_key_dni_ruc' => $settings['api_key_dni_ruc']->value ?? (config('factos.apisperu.token_dni_ruc') ?? ''),
+            'api_key_tc' => $settings['api_key_tc']->value ?? (config('factos.apisperu.token_exchange_rate') ?? ''),
+            'dni_ruc_url' => $settings['dni_ruc_url']->value ?? config('factos.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'),
+            'exchange_rate_url' => $settings['exchange_rate_url']->value ?? config('factos.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'),
         ];
 
         return response()->json([
@@ -165,8 +165,8 @@ class SystemSettingController extends Controller
         try {
             if ($type === 'dni') {
                 $dni = $query ?: '47586940';
-                $token = $customToken ?: SystemSetting::get('api_key_dni_ruc', config('haniafacs.apisperu.token_dni_ruc', ''));
-                $baseUrl = SystemSetting::get('dni_ruc_url', config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
+                $token = $customToken ?: SystemSetting::get('api_key_dni_ruc', config('factos.apisperu.token_dni_ruc', ''));
+                $baseUrl = SystemSetting::get('dni_ruc_url', config('factos.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
 
                 $res = Http::withToken($token)->timeout(10)->get("{$baseUrl}/dni/{$dni}");
                 if (! $res->successful()) {
@@ -182,8 +182,8 @@ class SystemSettingController extends Controller
 
             if ($type === 'ruc') {
                 $ruc = $query ?: '20000000001';
-                $token = $customToken ?: SystemSetting::get('api_key_dni_ruc', config('haniafacs.apisperu.token_dni_ruc', ''));
-                $baseUrl = SystemSetting::get('dni_ruc_url', config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
+                $token = $customToken ?: SystemSetting::get('api_key_dni_ruc', config('factos.apisperu.token_dni_ruc', ''));
+                $baseUrl = SystemSetting::get('dni_ruc_url', config('factos.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
 
                 $res = Http::withToken($token)->timeout(10)->get("{$baseUrl}/ruc/{$ruc}");
                 if (! $res->successful()) {
@@ -198,8 +198,8 @@ class SystemSettingController extends Controller
             }
 
             if ($type === 'tc') {
-                $token = $customToken ?: SystemSetting::get('api_key_tc', config('haniafacs.apisperu.token_exchange_rate', ''));
-                $baseUrl = SystemSetting::get('exchange_rate_url', config('haniafacs.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'));
+                $token = $customToken ?: SystemSetting::get('api_key_tc', config('factos.apisperu.token_exchange_rate', ''));
+                $baseUrl = SystemSetting::get('exchange_rate_url', config('factos.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'));
                 $source = strtolower((string) ($request->input('source', 'sunat') ?: 'sunat'));
                 if (! in_array($source, ['sunat', 'sbs'], true)) {
                     $source = 'sunat';

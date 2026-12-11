@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\Despatch;
 use App\Services\BackgroundDispatcher;
 use App\Services\Greenter\PdfGeneratorService;
+use App\Services\InternLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -105,6 +106,9 @@ class DespatchController extends Controller
         $driver = $validated['driver'] ?? [];
         $vehicle = $validated['vehicle'] ?? [];
 
+        $typeCode = (string) ($validated['type_code'] ?? '09');
+        $establishmentCode = $validated['establishment_code'] ?? ($company->establishment_code ?: '0000');
+
         // Guardar información desnormalizada de la empresa emisora
         $companyData = [
             'id' => $company->id,
@@ -121,6 +125,22 @@ class DespatchController extends Controller
             'logo_url' => $validated['company_logo'] ?? $company->logo_path,
         ];
 
+        $greExtra = array_filter([
+            'shipper' => $validated['shipper'] ?? null,
+            'freight_payer' => $validated['freight_payer'] ?? null,
+            'subcontractor' => $validated['subcontractor'] ?? null,
+            'indicators' => $validated['indicators'] ?? null,
+            'mtc' => $validated['mtc'] ?? ($carrier['mtc'] ?? null),
+            'origin_ruc' => $origin['ruc'] ?? null,
+            'origin_cod_local' => $origin['cod_local'] ?? null,
+            'destination_ruc' => $destination['ruc'] ?? null,
+            'destination_cod_local' => $destination['cod_local'] ?? null,
+        ], static fn (mixed $value): bool => $value !== null && $value !== '');
+
+        if (! empty($greExtra)) {
+            $companyData['gre_extra'] = $greExtra;
+        }
+
         $isReferentialWeight = (bool) ($validated['is_referential_weight'] ?? false);
         $observations = $validated['observations'] ?? null;
         if ($isReferentialWeight && (! $observations || ! str_contains(strtoupper($observations), 'REFERENCIAL'))) {
@@ -132,6 +152,8 @@ class DespatchController extends Controller
         $despatch = DB::transaction(function () use (
             $validated,
             $series,
+            $typeCode,
+            $establishmentCode,
             $recipient,
             $origin,
             $destination,
@@ -149,15 +171,16 @@ class DespatchController extends Controller
                 'company_data' => $companyData,
                 'external_id' => $validated['external_id'] ?? null,
                 'is_production' => $isProduction,
-                'type_code' => $validated['type_code'] ?? '09',
+                'type_code' => $typeCode,
+                'establishment_code' => $establishmentCode,
                 'series' => $series,
                 'correlative' => $validated['correlative'],
                 'issue_date' => $validated['issue_date'],
                 'issue_time' => $validated['issue_time'],
                 'transfer_date' => $validated['transfer_date'],
                 'delivery_date' => $validated['delivery_date'] ?? null,
-                'transport_mode' => $validated['transport_mode'],
-                'transfer_reason' => $validated['transfer_reason'],
+                'transport_mode' => $validated['transport_mode'] ?? ($typeCode === '31' ? null : '01'),
+                'transfer_reason' => $validated['transfer_reason'] ?? ($typeCode === '31' ? null : '01'),
                 'transfer_description' => $validated['transfer_description'] ?? null,
                 'total_weight' => $validated['total_weight'],
                 'weight_unit' => $validated['weight_unit'],
@@ -174,7 +197,7 @@ class DespatchController extends Controller
                 'carrier_doc_type' => $carrier['doc_type'] ?? null,
                 'carrier_doc_number' => $carrier['doc_number'] ?? null,
                 'carrier_name' => $carrier['name'] ?? null,
-                'carrier_mtc' => $carrier['mtc'] ?? null,
+                'carrier_mtc' => $carrier['mtc'] ?? ($validated['mtc'] ?? null),
                 'driver_doc_type' => $driver['doc_type'] ?? null,
                 'driver_doc_number' => $driver['doc_number'] ?? null,
                 'driver_name' => $driver['name'] ?? null,
@@ -202,6 +225,23 @@ class DespatchController extends Controller
 
         // Dispatch background processing without blocking HTTP response
         BackgroundDispatcher::dispatchDespatch($despatch);
+
+        InternLogService::log([
+            'level' => 'info',
+            'channel' => 'despatch',
+            'event' => 'despatch.queued',
+            'message' => "Guía {$despatch->getDocumentNumber()} recibida y encolada para procesamiento.",
+            'user_id' => $request->user()?->getKey(),
+            'company_id' => $despatch->company_id,
+            'document_number' => $despatch->getDocumentNumber(),
+            'status_code' => 202,
+            'context' => [
+                'despatch_id' => $despatch->id,
+                'type_code' => $despatch->type_code,
+                'transport_mode' => $despatch->transport_mode,
+                'is_production' => (bool) $despatch->is_production,
+            ],
+        ]);
 
         $baseUrl = rtrim(config('app.url', 'http://localhost'), '/');
 
@@ -348,6 +388,21 @@ class DespatchController extends Controller
 
         SendWebhookJob::dispatch($despatch, 'despatch.voided')->onQueue('webhooks');
 
+        InternLogService::log([
+            'level' => 'info',
+            'channel' => 'despatch',
+            'event' => 'despatch.voided',
+            'message' => "Guía {$despatch->getDocumentNumber()} anulada administrativamente.",
+            'user_id' => $user->getKey(),
+            'company_id' => $despatch->company_id,
+            'document_number' => $despatch->getDocumentNumber(),
+            'status_code' => 200,
+            'context' => [
+                'despatch_id' => $despatch->id,
+                'reason' => $reason,
+            ],
+        ]);
+
         return response()->json([
             'status' => 'success',
             'message' => 'Guía de remisión anulada exitosamente.',
@@ -374,7 +429,7 @@ class DespatchController extends Controller
             ]);
         }
 
-        $disk = config('haniafacs.storage_disk', 'local');
+        $disk = config('factos.storage_disk', 'local');
         if ($despatch->xml_path && Storage::disk($disk)->exists($despatch->xml_path)) {
             /** @var string $xml */
             $xml = Storage::disk($disk)->get($despatch->xml_path);
@@ -406,7 +461,7 @@ class DespatchController extends Controller
             ]);
         }
 
-        $disk = config('haniafacs.storage_disk', 'local');
+        $disk = config('factos.storage_disk', 'local');
         if ($despatch->cdr_path && Storage::disk($disk)->exists($despatch->cdr_path)) {
             /** @var string $cdrZip */
             $cdrZip = Storage::disk($disk)->get($despatch->cdr_path);
@@ -452,6 +507,22 @@ class DespatchController extends Controller
 
         $onlySend = ! empty($despatch->xml_content) && in_array($despatch->status, ['signed', 'waiting_sunat'], true);
         BackgroundDispatcher::dispatchDespatch($despatch, $onlySend);
+
+        InternLogService::log([
+            'level' => 'info',
+            'channel' => 'despatch',
+            'event' => 'despatch.resend',
+            'message' => "Reenvío encolado para guía {$despatch->getDocumentNumber()}.",
+            'user_id' => $user->getKey(),
+            'company_id' => $despatch->company_id,
+            'document_number' => $despatch->getDocumentNumber(),
+            'status_code' => 202,
+            'context' => [
+                'despatch_id' => $despatch->id,
+                'only_send' => $onlySend,
+                'status' => $despatch->status,
+            ],
+        ]);
 
         return response()->json([
             'status' => 'success',

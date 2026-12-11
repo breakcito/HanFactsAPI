@@ -83,12 +83,15 @@ class StoreInvoiceRequest extends FormRequest
             'retention.code' => ['required_with:retention', 'string'],
             'retention.percent' => ['required_with:retention', 'numeric', 'min:0'],
             'retention.amount' => ['required_with:retention', 'numeric', 'min:0'],
+            'retention.base_amount' => ['nullable', 'numeric', 'min:0'],
 
             // Anticipos y Guías / Docs Relacionados
             'prepayments' => ['nullable', 'array'],
             'prepayments.*.type_code' => ['required_with:prepayments', 'string'],
             'prepayments.*.number' => ['required_with:prepayments', 'string'],
             'prepayments.*.total' => ['required_with:prepayments', 'numeric', 'min:0.01'],
+            'prepayments.*.igv_type' => ['nullable', 'string'],
+            'prepayments.*.cod_tipo' => ['nullable', 'string', 'in:04,05,06'],
 
             'related_documents' => ['nullable', 'array'],
             'related_documents.*.type_code' => ['required_with:related_documents', 'string'],
@@ -115,7 +118,12 @@ class StoreInvoiceRequest extends FormRequest
             'note.affected_type' => ['required_with:note', 'string', 'in:01,03'],
             'note.affected_series' => ['required_with:note', 'string', 'size:4'],
             'note.affected_correlative' => ['required_with:note', 'integer', 'min:1'],
-            'note.code' => ['required_with:note', 'string'],
+            'note.code' => [
+                'required_with:note',
+                'string',
+                Rule::when($typeCode === '07', Rule::in(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13'])),
+                Rule::when($typeCode === '08', Rule::in(['01', '02', '03', '10', '11', '12'])),
+            ],
             'note.reason' => ['required_with:note', 'string', 'max:250'],
             'note.dice' => ['nullable', 'string'],
             'note.debe_decir' => ['nullable', 'string'],
@@ -136,6 +144,10 @@ class StoreInvoiceRequest extends FormRequest
             ],
             'client.name' => ['required', 'string', 'max:255'],
             'client.address' => ['nullable', 'string', 'max:255'],
+            'client.ubigeo' => ['nullable', 'string', 'size:6'],
+            'client.department' => ['nullable', 'string', 'max:100'],
+            'client.province' => ['nullable', 'string', 'max:100'],
+            'client.district' => ['nullable', 'string', 'max:100'],
             'client.email' => ['nullable', 'email', 'max:255'],
 
             // Items
@@ -146,9 +158,16 @@ class StoreInvoiceRequest extends FormRequest
             'items.*.quantity' => ['required', 'numeric', 'min:0.000001'],
             'items.*.unit_value' => ['required', 'numeric', 'min:0'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
-            'items.*.igv_type' => ['required', 'string', 'in:10,11,12,13,14,15,16,17,20,21,30,31,32,33,34,35,36,40'],
+            'items.*.igv_type' => ['required', 'string', 'in:10,11,12,13,14,15,16,17,20,21,30,31,32,33,34,35,36,37,40'],
             'items.*.igv_amount' => ['required', 'numeric', 'min:0'],
             'items.*.total' => ['required', 'numeric', 'min:0'],
+            'items.*.attributes' => ['nullable', 'array'],
+            'items.*.attributes.icbper' => ['nullable'],
+            'items.*.attributes.icbper_amount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.attributes.factor_icbper' => ['nullable', 'numeric', 'min:0'],
+            'items.*.attributes.code' => ['nullable', 'string'],
+            'items.*.attributes.name' => ['nullable', 'string'],
+            'items.*.attributes.value' => ['nullable'],
 
             // Totales
             'totals' => ['required', 'array'],
@@ -273,6 +292,9 @@ class StoreInvoiceRequest extends FormRequest
             'totals.total.required' => 'El importe total del comprobante es obligatorio.',
             'installments.required_if' => 'Las cuotas son requeridas cuando la forma de pago es al crédito.',
             'note.required' => 'El objeto note es obligatorio para Notas de Crédito y Débito.',
+            'note.code.in' => $typeCode === '08'
+                ? 'El código de motivo de Nota de Débito no pertenece al Catálogo 10 de SUNAT (01, 02, 03, 10, 11, 12).'
+                : 'El código de motivo de Nota de Crédito no pertenece al Catálogo 09 de SUNAT (01 al 13).',
             'client.doc_type.in' => ($typeCode === '01' && ! $isExport)
                 ? 'Para Facturas (01) de venta nacional el tipo de documento del cliente debe ser RUC (6).'
                 : 'El tipo de documento del cliente no es válido.',

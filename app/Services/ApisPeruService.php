@@ -20,10 +20,10 @@ class ApisPeruService
 
     public function __construct()
     {
-        $this->dniRucBaseUrl = SystemSetting::get('dni_ruc_url', config('haniafacs.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
-        $this->tcBaseUrl = SystemSetting::get('exchange_rate_url', config('haniafacs.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'));
-        $this->dniRucToken = (string) (SystemSetting::get('api_key_dni_ruc') ?: config('haniafacs.apisperu.token_dni_ruc', ''));
-        $this->tcToken = (string) (SystemSetting::get('api_key_tc') ?: config('haniafacs.apisperu.token_exchange_rate', ''));
+        $this->dniRucBaseUrl = SystemSetting::get('dni_ruc_url', config('factos.apisperu.dni_ruc_url', 'https://dniruc.apisperu.com/api/v1'));
+        $this->tcBaseUrl = SystemSetting::get('exchange_rate_url', config('factos.apisperu.exchange_rate_url', 'https://tipocambio.apisperu.com/api/v1'));
+        $this->dniRucToken = (string) (SystemSetting::get('api_key_dni_ruc') ?: config('factos.apisperu.token_dni_ruc', ''));
+        $this->tcToken = (string) (SystemSetting::get('api_key_tc') ?: config('factos.apisperu.token_exchange_rate', ''));
     }
 
     /**

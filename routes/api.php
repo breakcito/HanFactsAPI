@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\ServiceController;
+use App\Http\Controllers\Api\V1\Admin\InternLogController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Middleware\AuthenticateJwtOrApiKey;
 use App\Http\Middleware\EnsureSuperAdmin;
@@ -106,6 +107,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::put('/settings', [SystemSettingController::class, 'update'])->name('settings.update');
             Route::post('/settings/test-mail', [SystemSettingController::class, 'testMail'])->name('settings.testMail');
             Route::post('/settings/test-apisperu', [SystemSettingController::class, 'testApisPeru'])->name('settings.testApisPeru');
+
+            // Internal JSONL logs
+            Route::get('/intern-logs/dates', [InternLogController::class, 'dates'])->name('intern-logs.dates');
+            Route::get('/intern-logs', [InternLogController::class, 'index'])->name('intern-logs.index');
         });
     });
 });

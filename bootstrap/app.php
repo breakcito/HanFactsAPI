@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleCorsAndClientValidation;
+use App\Http\Middleware\InternLogHttpMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleCors::class,
             HandleCorsAndClientValidation::class
         );
+        $middleware->appendToGroup('api', InternLogHttpMiddleware::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

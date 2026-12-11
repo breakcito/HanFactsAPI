@@ -72,6 +72,24 @@ class GreenterDespatchBuilder
             ? new DateTime($despatch->delivery_date->format('Y-m-d'), $tzLima)
             : $transferDateObj;
 
+        $greExtra = is_array($cData['gre_extra'] ?? null) ? $cData['gre_extra'] : [];
+
+        $partida = new Direction($despatch->origin_ubigeo, $this->sanitizeXmlText($despatch->origin_address));
+        if (! empty($greExtra['origin_ruc'])) {
+            $partida->setRuc((string) $greExtra['origin_ruc']);
+        }
+        if (! empty($greExtra['origin_cod_local'])) {
+            $partida->setCodLocal((string) $greExtra['origin_cod_local']);
+        }
+
+        $llegada = new Direction($despatch->destination_ubigeo, $this->sanitizeXmlText($despatch->destination_address));
+        if (! empty($greExtra['destination_ruc'])) {
+            $llegada->setRuc((string) $greExtra['destination_ruc']);
+        }
+        if (! empty($greExtra['destination_cod_local'])) {
+            $llegada->setCodLocal((string) $greExtra['destination_cod_local']);
+        }
+
         $envio = (new Shipment)
             ->setCodTraslado($codTraslado)
             ->setModTraslado($despatch->transport_mode)
@@ -79,8 +97,18 @@ class GreenterDespatchBuilder
             ->setFecEntregaBienes($deliveryDateObj)
             ->setPesoTotal((float) $despatch->total_weight)
             ->setUndPesoTotal($despatch->weight_unit)
-            ->setPartida(new Direction($despatch->origin_ubigeo, $this->sanitizeXmlText($despatch->origin_address)))
-            ->setLlegada(new Direction($despatch->destination_ubigeo, $this->sanitizeXmlText($despatch->destination_address)));
+            ->setPartida($partida)
+            ->setLlegada($llegada);
+
+        if (! empty($greExtra['indicators']) && is_array($greExtra['indicators'])) {
+            $indicators = array_values(array_filter(array_map(
+                static fn ($ind) => trim((string) $ind),
+                $greExtra['indicators']
+            ), static fn (string $v) => $v !== ''));
+            if (! empty($indicators)) {
+                $envio->setIndicadores($indicators);
+            }
+        }
 
         if ($despatch->packages_count && (int) $despatch->packages_count > 0) {
             $envio->setNumBultos((int) $despatch->packages_count);

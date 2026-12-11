@@ -17,7 +17,7 @@ class VoidDocumentRequest extends FormRequest
      */
     public function rules(): array
     {
-        $hasRouteDoc = (bool) ($this->route('document') || $this->route('id'));
+        $hasRouteDoc = (bool) ($this->route('identifier') || $this->route('document') || $this->route('id'));
 
         return [
             'reason' => ['required', 'string', 'min:3', 'max:250'],

@@ -13,7 +13,7 @@ class CertificateService
      */
     public function getCertificatePem(Company $company): string
     {
-        $disk = config('haniafacs.storage_disk', 'local');
+        $disk = config('factos.storage_disk', 'local');
         $path = $company->certificate_path;
 
         if ($path) {

@@ -8,6 +8,7 @@ use App\Models\AppliedAdvance;
 use App\Models\Company;
 use App\Models\Document;
 use App\Services\BackgroundDispatcher;
+use App\Services\InternLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -49,6 +50,13 @@ class InvoiceController extends Controller
 
         $hasDeductions = ! empty($validated['applied_advances']);
 
+        $extraFields = is_array($validated['extra_fields'] ?? null) ? $validated['extra_fields'] : [];
+        foreach (['ubigeo', 'department', 'province', 'district'] as $geoField) {
+            if (! empty($client[$geoField])) {
+                $extraFields["client_{$geoField}"] = $client[$geoField];
+            }
+        }
+
         $document = DB::transaction(function () use (
             $validated,
             $series,
@@ -60,7 +68,8 @@ class InvoiceController extends Controller
             $isAdvance,
             $advanceTotal,
             $advanceBalance,
-            $hasDeductions
+            $hasDeductions,
+            $extraFields
         ) {
             $doc = Document::create([
                 'company_id' => $validated['company_id'],
@@ -85,7 +94,7 @@ class InvoiceController extends Controller
                 'note_data' => $validated['note'] ?? null,
                 'purchase_order' => $validated['purchase_order'] ?? null,
                 'plate_number' => $validated['plate_number'] ?? null,
-                'extra_fields' => $validated['extra_fields'] ?? null,
+                'extra_fields' => ! empty($extraFields) ? $extraFields : null,
                 'observations' => $validated['observations'] ?? null,
                 'pie_pagina' => $validated['pie_pagina'] ?? null,
                 'is_advance' => $isAdvance,
@@ -186,6 +195,25 @@ class InvoiceController extends Controller
 
         // Dispatch background processing without blocking HTTP response
         BackgroundDispatcher::dispatchDocument($document);
+
+        InternLogService::log([
+            'level' => 'info',
+            'channel' => 'invoice',
+            'event' => 'invoice.queued',
+            'message' => "Comprobante {$document->getDocumentNumber()} recibido y encolado para procesamiento.",
+            'user_id' => $request->user()?->getKey(),
+            'company_id' => $document->company_id,
+            'document_number' => $document->getDocumentNumber(),
+            'status_code' => 202,
+            'context' => [
+                'document_id' => $document->id,
+                'type_code' => $document->type_code,
+                'operation_type' => $document->operation_type,
+                'is_production' => (bool) $document->is_production,
+                'total' => (float) $document->total,
+                'currency' => $document->currency,
+            ],
+        ]);
 
         $baseUrl = rtrim(config('app.url', 'http://localhost'), '/');
 

@@ -7,6 +7,7 @@ use DateTime;
 use DateTimeZone;
 use Greenter\Model\Company\Address as GreenterAddress;
 use Greenter\Model\Company\Company as GreenterCompany;
+use Greenter\Model\Sale\Document as GreenterSaleDocument;
 use Greenter\Model\Summary\Summary;
 use Greenter\Model\Summary\SummaryDetail;
 use Greenter\Model\Voided\Voided;
@@ -72,6 +73,34 @@ class GreenterVoidedBuilder
             ->setMtoOperInafectas((float) $document->total_unaffected)
             ->setMtoOperExoneradas((float) $document->total_exonerated)
             ->setMtoIGV((float) $document->total_igv);
+
+        $exportation = (float) ($document->total_exportation ?? 0);
+        if ($exportation > 0) {
+            $detail->setMtoOperExportacion($exportation);
+        }
+
+        $free = (float) ($document->total_free ?? 0);
+        if ($free > 0) {
+            $detail->setMtoOperGratuitas($free);
+        }
+
+        $icbper = (float) ($document->total_icbper ?? 0);
+        if ($icbper > 0) {
+            $detail->setMtoIcbper($icbper);
+        }
+
+        if (in_array($document->type_code, ['07', '08'], true) && ! empty($document->note_data)) {
+            $noteData = $document->note_data;
+            $refSeries = trim((string) ($noteData['affected_series'] ?? ''));
+            $refCorrelative = trim((string) ($noteData['affected_correlative'] ?? ''));
+            if ($refSeries !== '' && $refCorrelative !== '') {
+                $detail->setDocReferencia(
+                    (new GreenterSaleDocument)
+                        ->setTipoDoc((string) ($noteData['affected_type'] ?? '03'))
+                        ->setNroDoc("{$refSeries}-{$refCorrelative}")
+                );
+            }
+        }
 
         $issueDate = new DateTime($document->issue_date->format('Y-m-d'), new DateTimeZone('America/Lima'));
         $today = new DateTime('now', new DateTimeZone('America/Lima'));

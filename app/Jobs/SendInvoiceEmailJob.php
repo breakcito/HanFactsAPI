@@ -6,6 +6,7 @@ use App\Mail\InvoiceMail;
 use App\Models\Company;
 use App\Models\Document;
 use App\Models\SystemSetting;
+use App\Services\InternLogService;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -55,6 +56,8 @@ class SendInvoiceEmailJob implements ShouldQueue
             return;
         }
 
+        $start = hrtime(true);
+
         if ($clientEmail) {
             $sent = false;
 
@@ -69,8 +72,36 @@ class SendInvoiceEmailJob implements ShouldQueue
 
                     $pendingMail->send(new InvoiceMail($this->document, useFacturadorSender: false));
                     $sent = true;
+
+                    InternLogService::log([
+                        'level' => 'info',
+                        'channel' => 'email',
+                        'event' => 'email.sent',
+                        'message' => "Correo enviado (SMTP empresa) para {$this->document->getDocumentNumber()} a {$clientEmail}.",
+                        'company_id' => $company->id,
+                        'document_number' => $this->document->getDocumentNumber(),
+                        'duration_ms' => (hrtime(true) - $start) / 1_000_000,
+                        'context' => [
+                            'mailer' => 'company_smtp',
+                            'client_email' => $clientEmail,
+                            'cc_count' => count($ccEmails),
+                        ],
+                    ]);
                 } catch (Throwable $e) {
                     Log::warning("SendInvoiceEmailJob: Falló el envío con credenciales de la empresa {$company->ruc} ({$e->getMessage()}). Reintentando con el correo del facturador...");
+
+                    InternLogService::log([
+                        'level' => 'warning',
+                        'channel' => 'email',
+                        'event' => 'email.company_smtp_failed',
+                        'message' => "Falló SMTP de empresa {$company->ruc}, haciendo fallback al facturador: {$e->getMessage()}",
+                        'company_id' => $company->id,
+                        'document_number' => $this->document->getDocumentNumber(),
+                        'context' => [
+                            'client_email' => $clientEmail,
+                            'exception' => $e,
+                        ],
+                    ]);
                 }
             }
 
@@ -84,8 +115,38 @@ class SendInvoiceEmailJob implements ShouldQueue
                     }
 
                     $pendingMail->send(new InvoiceMail($this->document, useFacturadorSender: true));
+
+                    InternLogService::log([
+                        'level' => 'info',
+                        'channel' => 'email',
+                        'event' => 'email.sent',
+                        'message' => "Correo enviado (SMTP facturador) para {$this->document->getDocumentNumber()} a {$clientEmail}.",
+                        'company_id' => $company->id,
+                        'document_number' => $this->document->getDocumentNumber(),
+                        'duration_ms' => (hrtime(true) - $start) / 1_000_000,
+                        'context' => [
+                            'mailer' => 'facturador_smtp',
+                            'client_email' => $clientEmail,
+                            'cc_count' => count($ccEmails),
+                        ],
+                    ]);
                 } catch (Throwable $e) {
                     Log::error("SendInvoiceEmailJob: Falló el envío de correo con el facturador para el comprobante {$this->document->id}: {$e->getMessage()}");
+
+                    InternLogService::log([
+                        'level' => 'error',
+                        'channel' => 'email',
+                        'event' => 'email.failed',
+                        'message' => "Falló envío de correo para {$this->document->getDocumentNumber()}: {$e->getMessage()}",
+                        'company_id' => $company->id,
+                        'document_number' => $this->document->getDocumentNumber(),
+                        'duration_ms' => (hrtime(true) - $start) / 1_000_000,
+                        'context' => [
+                            'mailer' => 'facturador_smtp',
+                            'client_email' => $clientEmail,
+                            'exception' => $e,
+                        ],
+                    ]);
                 }
             }
         } else {
@@ -100,8 +161,38 @@ class SendInvoiceEmailJob implements ShouldQueue
                 }
 
                 $pendingMail->send(new InvoiceMail($this->document, useFacturadorSender: true));
+
+                InternLogService::log([
+                    'level' => 'info',
+                    'channel' => 'email',
+                    'event' => 'email.sent',
+                    'message' => "Notificación enviada a empresa para {$this->document->getDocumentNumber()} ({$primaryCompanyEmail}).",
+                    'company_id' => $company->id,
+                    'document_number' => $this->document->getDocumentNumber(),
+                    'duration_ms' => (hrtime(true) - $start) / 1_000_000,
+                    'context' => [
+                        'mailer' => 'facturador_smtp',
+                        'primary_email' => $primaryCompanyEmail,
+                        'cc_count' => count($ccEmails),
+                    ],
+                ]);
             } catch (Throwable $e) {
                 Log::error("SendInvoiceEmailJob: Falló el envío de notificación automática a la empresa para el comprobante {$this->document->id}: {$e->getMessage()}");
+
+                InternLogService::log([
+                    'level' => 'error',
+                    'channel' => 'email',
+                    'event' => 'email.failed',
+                    'message' => "Falló notificación a empresa para {$this->document->getDocumentNumber()}: {$e->getMessage()}",
+                    'company_id' => $company->id,
+                    'document_number' => $this->document->getDocumentNumber(),
+                    'duration_ms' => (hrtime(true) - $start) / 1_000_000,
+                    'context' => [
+                        'mailer' => 'facturador_smtp',
+                        'primary_email' => $primaryCompanyEmail,
+                        'exception' => $e,
+                    ],
+                ]);
             }
         }
     }

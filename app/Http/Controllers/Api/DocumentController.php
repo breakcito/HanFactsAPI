@@ -8,6 +8,7 @@ use App\Jobs\VoidDocumentJob;
 use App\Models\Document;
 use App\Services\BackgroundDispatcher;
 use App\Services\Greenter\PdfGeneratorService;
+use App\Services\InternLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -113,6 +114,7 @@ class DocumentController extends Controller
 
         $document->loadMissing(['company', 'items', 'appliedAdvances']);
         $baseUrl = rtrim(config('app.url', 'http://localhost'), '/');
+        $extraFields = is_array($document->extra_fields) ? $document->extra_fields : [];
 
         return response()->json([
             'status' => 'success',
@@ -168,6 +170,10 @@ class DocumentController extends Controller
                     'doc_number' => $document->client_doc_number,
                     'name' => $document->client_name,
                     'address' => $document->client_address,
+                    'ubigeo' => $extraFields['client_ubigeo'] ?? null,
+                    'department' => $extraFields['client_department'] ?? null,
+                    'province' => $extraFields['client_province'] ?? null,
+                    'district' => $extraFields['client_district'] ?? null,
                     'email' => $document->client_email,
                 ],
                 'sunat_code' => $document->sunat_code,
@@ -258,6 +264,21 @@ class DocumentController extends Controller
 
         VoidDocumentJob::dispatch($document, $reason)->onQueue('sunat');
 
+        InternLogService::log([
+            'level' => 'info',
+            'channel' => 'voiding',
+            'event' => 'document.void_queued',
+            'message' => "Solicitud de anulación encolada para {$document->getDocumentNumber()}.",
+            'user_id' => $user->getKey(),
+            'company_id' => $document->company_id,
+            'document_number' => $document->getDocumentNumber(),
+            'status_code' => 202,
+            'context' => [
+                'document_id' => $document->id,
+                'reason' => $reason,
+            ],
+        ]);
+
         return response()->json([
             'status' => 'success',
             'message' => 'Solicitud de anulación recibida y en proceso ante SUNAT.',
@@ -286,7 +307,7 @@ class DocumentController extends Controller
         }
 
         // 2. Fallback a storage físico
-        $disk = config('haniafacs.storage_disk', 'local');
+        $disk = config('factos.storage_disk', 'local');
         if ($document->xml_path && Storage::disk($disk)->exists($document->xml_path)) {
             /** @var string $xml */
             $xml = Storage::disk($disk)->get($document->xml_path);
@@ -320,7 +341,7 @@ class DocumentController extends Controller
         }
 
         // 2. Fallback a storage físico
-        $disk = config('haniafacs.storage_disk', 'local');
+        $disk = config('factos.storage_disk', 'local');
         if ($document->cdr_path && Storage::disk($disk)->exists($document->cdr_path)) {
             /** @var string $cdrZip */
             $cdrZip = Storage::disk($disk)->get($document->cdr_path);
@@ -363,7 +384,7 @@ class DocumentController extends Controller
             ]);
         }
 
-        $disk = config('haniafacs.storage_disk', 'local');
+        $disk = config('factos.storage_disk', 'local');
         if ($document->void_xml_path && Storage::disk($disk)->exists($document->void_xml_path)) {
             /** @var string $xml */
             $xml = Storage::disk($disk)->get($document->void_xml_path);
@@ -393,7 +414,7 @@ class DocumentController extends Controller
             ]);
         }
 
-        $disk = config('haniafacs.storage_disk', 'local');
+        $disk = config('factos.storage_disk', 'local');
         if ($document->void_cdr_path && Storage::disk($disk)->exists($document->void_cdr_path)) {
             /** @var string $cdrZip */
             $cdrZip = Storage::disk($disk)->get($document->void_cdr_path);
@@ -425,6 +446,22 @@ class DocumentController extends Controller
 
         $onlySend = ! empty($document->xml_content) && in_array($document->status, ['signed', 'waiting_sunat'], true);
         BackgroundDispatcher::dispatchDocument($document, $onlySend);
+
+        InternLogService::log([
+            'level' => 'info',
+            'channel' => 'document',
+            'event' => 'document.resend',
+            'message' => "Reenvío encolado para comprobante {$document->getDocumentNumber()}.",
+            'user_id' => $user->getKey(),
+            'company_id' => $document->company_id,
+            'document_number' => $document->getDocumentNumber(),
+            'status_code' => 202,
+            'context' => [
+                'document_id' => $document->id,
+                'only_send' => $onlySend,
+                'status' => $document->status,
+            ],
+        ]);
 
         return response()->json([
             'status' => 'success',
