@@ -127,6 +127,7 @@ class DespatchController extends Controller
 
         $greExtra = array_filter([
             'shipper' => $validated['shipper'] ?? null,
+            'supplier' => $validated['supplier'] ?? null,
             'freight_payer' => $validated['freight_payer'] ?? null,
             'subcontractor' => $validated['subcontractor'] ?? null,
             'indicators' => $validated['indicators'] ?? null,

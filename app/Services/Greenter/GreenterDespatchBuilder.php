@@ -100,14 +100,12 @@ class GreenterDespatchBuilder
             ->setPartida($partida)
             ->setLlegada($llegada);
 
+        $indicators = [];
         if (! empty($greExtra['indicators']) && is_array($greExtra['indicators'])) {
             $indicators = array_values(array_filter(array_map(
                 static fn ($ind) => trim((string) $ind),
                 $greExtra['indicators']
             ), static fn (string $v) => $v !== ''));
-            if (! empty($indicators)) {
-                $envio->setIndicadores($indicators);
-            }
         }
 
         if ($despatch->packages_count && (int) $despatch->packages_count > 0) {
@@ -133,8 +131,13 @@ class GreenterDespatchBuilder
             $envio->setTransportista($transp);
         }
 
-        // Transporte Privado
-        if ($despatch->isPrivateTransport()) {
+        // Vehículo y Conductor (transporte privado, o transporte público con registro de unidad/chofer)
+        $hasVehicleOrDriver = ! empty($despatch->vehicle_plate) || ! empty($despatch->driver_doc_number);
+        if ($despatch->isPrivateTransport() || ($despatch->isPublicTransport() && $hasVehicleOrDriver)) {
+            if ($despatch->isPublicTransport() && ! in_array('SUNAT_Envio_IndicadorVehiculoConductoresTransp', $indicators, true)) {
+                $indicators[] = 'SUNAT_Envio_IndicadorVehiculoConductoresTransp';
+            }
+
             if ($despatch->vehicle_plate) {
                 $cleanPlate = preg_replace('/[^A-Z0-9]/', '', strtoupper($despatch->vehicle_plate));
                 $vehiculo = (new Vehicle)->setPlaca($cleanPlate ?: $despatch->vehicle_plate);
@@ -169,6 +172,10 @@ class GreenterDespatchBuilder
             }
         }
 
+        if (! empty($indicators)) {
+            $envio->setIndicadores(array_values(array_unique($indicators)));
+        }
+
         $issueDateTime = $this->createDateTime(
             $despatch->issue_date->format('Y-m-d'),
             $despatch->issue_time
@@ -186,6 +193,29 @@ class GreenterDespatchBuilder
 
         if ($despatch->observations) {
             $greenterDespatch->setObservacion($this->sanitizeXmlText($despatch->observations));
+        }
+
+        // Proveedor / Tercero (SellerSupplierParty - obligatorio/frecuente en motivo 02 Compra)
+        $supplier = is_array($greExtra['supplier'] ?? null) ? $greExtra['supplier'] : null;
+        if (! $supplier && $codTraslado === '02' && ! empty($despatch->related_documents)) {
+            foreach ($despatch->related_documents as $rel) {
+                if (! empty($rel['supplier_ruc']) && ! empty($rel['supplier_name'])) {
+                    $supplier = [
+                        'doc_type' => '6',
+                        'doc_number' => (string) $rel['supplier_ruc'],
+                        'name' => (string) $rel['supplier_name'],
+                    ];
+                    break;
+                }
+            }
+        }
+        if ($supplier && ! empty($supplier['doc_number']) && ! empty($supplier['name'])) {
+            $greenterDespatch->setTercero(
+                (new GreenterClient)
+                    ->setTipoDoc((string) ($supplier['doc_type'] ?? '6'))
+                    ->setNumDoc((string) $supplier['doc_number'])
+                    ->setRznSocial($this->sanitizeXmlText((string) $supplier['name']))
+            );
         }
 
         // Documentos Relacionados (Factura, Boleta, etc.) — Catálogo 61 SUNAT GRE 2022
@@ -220,7 +250,11 @@ class GreenterDespatchBuilder
             ];
             $addDocs = [];
             foreach ($despatch->related_documents as $rel) {
-                $docNum = $rel['number'] ?? $rel['document_number'] ?? (($rel['series'] ?? '').'-'.($rel['correlative'] ?? ''));
+                $docNum = ! empty($rel['number'])
+                    ? (string) $rel['number']
+                    : (! empty($rel['document_number'])
+                        ? (string) $rel['document_number']
+                        : trim(($rel['series'] ?? '').'-'.($rel['correlative'] ?? ''), '-'));
                 $emisorRuc = $rel['supplier_ruc'] ?? $rel['company_number'] ?? $company->ruc;
                 $docType = (string) ($rel['type_code'] ?? $rel['document_type'] ?? '01');
                 $docTypeDesc = $rel['type_desc'] ?? ($catalog61[$docType] ?? 'Factura');

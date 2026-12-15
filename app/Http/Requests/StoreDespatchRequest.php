@@ -90,6 +90,12 @@ class StoreDespatchRequest extends FormRequest
             'shipper.name' => [$isTransportist ? 'required' : 'nullable', 'string', 'max:255'],
             'shipper.address' => ['nullable', 'string', 'max:255'],
 
+            // Proveedor / Tercero (GRE 09 motivo Compra 02)
+            'supplier' => ['nullable', 'array'],
+            'supplier.doc_type' => ['nullable', 'string', 'in:1,4,6,7'],
+            'supplier.doc_number' => ['required_with:supplier', 'string', 'max:15'],
+            'supplier.name' => ['required_with:supplier', 'string', 'max:255'],
+
             // Puntos de partida y llegada
             'origin' => ['required', 'array'],
             'origin.ubigeo' => ['required', 'string', 'size:6'],
