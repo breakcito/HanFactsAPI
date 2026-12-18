@@ -15,6 +15,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | GetFacs Microservice Configuration (SUNAT Received Invoices & XML Parser)
+    |--------------------------------------------------------------------------
+    */
+    'getfacs' => [
+        'url' => env('GETFACS_URL', 'http://127.0.0.1:8090'),
+        'api_key' => env('GETFACS_API_KEY', ''),
+        'timeout' => (int) env('GETFACS_TIMEOUT', 75),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Storage Configuration
     |--------------------------------------------------------------------------
     | Storage path structure per tenant:

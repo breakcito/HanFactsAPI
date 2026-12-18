@@ -83,11 +83,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/despatches/{identifier}/void', [DespatchController::class, 'void'])->name('despatches.void');
         Route::post('/despatches/{identifier}/resend', [DespatchController::class, 'resend'])->name('despatches.resend');
 
-        // Auxiliary Services (DNI, RUC, Exchange Rate)
+        // Auxiliary Services (DNI, RUC, Exchange Rate, Received Invoices & XML Parser)
         Route::prefix('services')->name('services.')->group(function (): void {
             Route::get('/dni/{number}', [ServiceController::class, 'dni'])->name('dni');
             Route::get('/ruc/{number}', [ServiceController::class, 'ruc'])->name('ruc');
             Route::get('/exchange-rate', [ServiceController::class, 'exchangeRate'])->name('exchangeRate');
+            Route::post('/received-invoice', [ServiceController::class, 'receivedInvoice'])->name('receivedInvoice');
+            Route::post('/parse-invoice-xml', [ServiceController::class, 'parseInvoiceXml'])->name('parseInvoiceXml');
         });
 
         // Webhooks retry
